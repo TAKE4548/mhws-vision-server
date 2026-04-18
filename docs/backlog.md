@@ -6,6 +6,9 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ## Active Requirements
 
+| ID | Title | Status | Root Cause |
+| :--- | :--- | :--- | :--- |
+
 <!-- Add new REQs here -->
 
 ---
@@ -14,6 +17,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 | ID | Title | Status | Completed At |
 | :--- | :--- | :--- | :--- |
+| REQ-001 | Backend Server Base & Vision Service Integration | done | 2026-04-18 |
 
 ---
 

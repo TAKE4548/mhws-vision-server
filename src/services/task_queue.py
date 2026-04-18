@@ -1,0 +1,131 @@
+import asyncio
+import logging
+import uuid
+from typing import Optional, List
+from datetime import datetime
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, update
+import cv2
+
+from src.db.database import JobModel, TalismanModel, AsyncSessionLocal
+from src.core.schemas import AnalysisJobStatus, TalismanOut
+from src.services.vision_adapter import get_vision_service
+
+logger = logging.getLogger(__name__)
+
+class TaskManager:
+    @staticmethod
+    async def create_job(db: AsyncSession, video_path: str) -> str:
+        job_id = str(uuid.uuid4())
+        new_job = JobModel(
+            job_id=job_id,
+            status=AnalysisJobStatus.PENDING.value,
+            progress=0.0,
+            message=f"Starting analysis for {video_path}"
+        )
+        db.add(new_job)
+        await db.commit()
+        return job_id
+
+    @staticmethod
+    async def get_job_status(db: AsyncSession, job_id: str) -> Optional[JobModel]:
+        result = await db.execute(select(JobModel).where(JobModel.job_id == job_id))
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def get_all_talismans(db: AsyncSession) -> List[TalismanModel]:
+        result = await db.execute(select(TalismanModel).order_by(TalismanModel.created_at.desc()))
+        return result.scalars().all()
+
+async def run_analysis_task(job_id: str, video_path: str):
+    """
+    Background task to process video and save results to DB.
+    """
+    logger.info(f"Starting background task for job {job_id}")
+    vision = get_vision_service()
+    
+    async with AsyncSessionLocal() as db:
+        try:
+            # Update status to processing
+            await db.execute(
+                update(JobModel)
+                .where(JobModel.job_id == job_id)
+                .values(status=AnalysisJobStatus.PROCESSING.value, progress=10.0)
+            )
+            await db.commit()
+
+            # Dummy processing for REQ-001 (Base Integration)
+            # In a real scenario, we would use a VideoPipeline here.
+            # For now, let's simulate processing a few frames if the file exists, 
+            # or just finish the job to prove integration.
+            
+            cap = cv2.VideoCapture(video_path)
+            if not cap.isOpened():
+                raise Exception(f"Failed to open video: {video_path}")
+            
+            total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+            frames_processed = 0
+            found_talismans = 0
+            
+            # Simple loop: process every N frames to simulate finding items
+            # In production, we use the vision.pipeline which handles stillness detection
+            skip_n = 300 # Extract every 5 seconds at 60fps
+            
+            while True:
+                ret, frame = cap.read()
+                if not ret:
+                    break
+                
+                frames_processed += 1
+                if frames_processed % skip_n == 0:
+                    # Analyze frame
+                    talisman: TalismanOut = await vision.analyze_frame(frame)
+                    
+                    # Generate unique capture_id for storage
+                    unique_id = f"{job_id}_{found_talismans}"
+                    
+                    # Save to DB
+                    new_talisman = TalismanModel(
+                        capture_id=unique_id,
+                        job_id=job_id,
+                        rarity=talisman.rarity,
+                        slots=talisman.slots,
+                        skills=[s.model_dump() for s in talisman.skills],
+                        confidence=talisman.confidence,
+                        validation_status=talisman.validation_status.value
+                    )
+                    db.add(new_talisman)
+                    found_talismans += 1
+                    
+                    # Update progress
+                    progress = 10.0 + (90.0 * (frames_processed / total_frames))
+                    await db.execute(
+                        update(JobModel)
+                        .where(JobModel.job_id == job_id)
+                        .values(progress=min(progress, 99.0))
+                    )
+                    await db.commit()
+
+            cap.release()
+
+            # Finalize job
+            await db.execute(
+                update(JobModel)
+                .where(JobModel.job_id == job_id)
+                .values(
+                    status=AnalysisJobStatus.COMPLETED.value, 
+                    progress=100.0,
+                    message=f"Completed. Found {found_talismans} talismans."
+                )
+            )
+            await db.commit()
+            logger.info(f"Job {job_id} completed successfully.")
+
+        except Exception as e:
+            logger.error(f"Error in background task {job_id}: {e}")
+            await db.execute(
+                update(JobModel)
+                .where(JobModel.job_id == job_id)
+                .values(status=AnalysisJobStatus.FAILED.value, message=str(e))
+            )
+            await db.commit()

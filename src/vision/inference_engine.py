@@ -10,12 +10,12 @@ import torch
 import yaml
 
 # Package level imports
-from vision.slot_detector import SlotDetector
-from vision.vlm_worker import VLMWorker
-from vision.master_matcher import MasterMatcher
-from vision.ocr_provider import OCRProvider
-from vision.image_processor import ImageProcessor
-from vision.pipeline import TalismanPipeline
+from .slot_detector import SlotDetector
+from .vlm_worker import VLMWorker
+from .master_matcher import MasterMatcher
+from .ocr_provider import OCRProvider
+from .image_processor import ImageProcessor
+from .pipeline import TalismanPipeline
 
 try:
     from src.data.config_schema import TalismanConfig

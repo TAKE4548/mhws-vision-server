@@ -5,7 +5,8 @@ import os
 import sys
 
 # Package level imports
-from vision.extractors.base import BaseExtractor
+from ..image_processor import ImageProcessor
+from ..extractors.base import BaseExtractor
 
 class SlotExtractor(BaseExtractor):
     """Extracts slot information using SlotDetector with grid-based logic."""

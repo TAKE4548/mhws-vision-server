@@ -6,8 +6,8 @@ import os
 import sys
 
 # Package level imports
-from vision.extractors.base import BaseExtractor
-from vision.image_processor import ImageProcessor
+from ..extractors.base import BaseExtractor
+from ..image_processor import ImageProcessor
 
 class SkillExtractor(BaseExtractor):
     """Extracts skill names and levels from the talisman UI."""

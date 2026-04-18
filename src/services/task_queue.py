@@ -54,16 +54,13 @@ async def run_analysis_task(job_id: str, video_path: str):
             )
             await db.commit()
 
-            # Dummy processing for REQ-001 (Base Integration)
-            # In a real scenario, we would use a VideoPipeline here.
-            # For now, let's simulate processing a few frames if the file exists, 
-            # or just finish the job to prove integration.
-            
+            # ... existing implementation ...
             cap = cv2.VideoCapture(video_path)
             if not cap.isOpened():
                 raise Exception(f"Failed to open video: {video_path}")
             
             total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+            # ... loop ...
             frames_processed = 0
             found_talismans = 0
             
@@ -129,3 +126,13 @@ async def run_analysis_task(job_id: str, video_path: str):
                 .values(status=AnalysisJobStatus.FAILED.value, message=str(e))
             )
             await db.commit()
+        finally:
+            # CLEANUP: Delete the temporary video file
+            from pathlib import Path
+            p = Path(video_path)
+            if p.exists() and "uploads" in video_path:
+                try:
+                    p.unlink()
+                    logger.info(f"Deleted temporary file: {video_path}")
+                except Exception as cleanup_err:
+                    logger.warning(f"Failed to delete {video_path}: {cleanup_err}")

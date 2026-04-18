@@ -3,10 +3,10 @@ import os
 import sys
 
 # Package level imports
-from vision.extractors.rarity import RarityExtractor
-from vision.extractors.slot import SlotExtractor
-from vision.extractors.skill import SkillExtractor
-from vision.validation import ValidationService
+from .extractors.rarity import RarityExtractor
+from .extractors.slot import SlotExtractor
+from .extractors.skill import SkillExtractor
+from .validation import ValidationService
 
 class TalismanPipeline:
     """Orchestrates the talisman extraction process by coordinating multiple extractors."""

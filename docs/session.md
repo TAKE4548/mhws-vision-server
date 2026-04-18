@@ -8,11 +8,12 @@ This file tracks the active progress of `/dev` or `/bug` sessions.
 - **Started At**: none
 
 ## Progress Log
-- [ ] Step 1: Research & Requirement Analysis
-- [ ] Step 2: User Feasibility Approval
-- [ ] Step 3: Design & Specification (implementation_plan.md)
-- [ ] Step 4: User Design Approval
-- [ ] Step 5: Implementation (task.md)
-- [ ] Step 6: Automated / Manual Verification
-- [ ] Step 7: Documentation Sync
-- [ ] Step 8: Walkthrough & Closure
+- [x] Step 0: Session Initialization & Linter Check
+- [x] Step 1: Item Selection (REQ-003 selected)
+- [x] Step 2: Handoff Verification
+- [x] Step 3: Design & Specification (implementation_plan.md)
+- [x] Step 4: API Specification Update (API_CONTRACT.md, USER_WORKFLOW.md)
+- [x] Step 5: Implementation (task.md)
+- [x] Step 6: Automated / Manual Verification
+- [x] Step 7: Documentation Sync
+- [x] Step 8: Walkthrough & Closure (2026-04-18)

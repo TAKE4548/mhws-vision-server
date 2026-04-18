@@ -30,12 +30,24 @@ Pydanticモデル定義のベースとなる共通構造。
 - `validation_status`: string ("valid", "needs_selection", "error")
 
 ## 3. 主要エンドポイント
-- **POST /api/v1/analyze/video**: 動画解析タスクの登録。
+- **POST /api/v1/analyze/video**: 動画解析タスクの登録（`multipart/form-data` 形式）。
 - **GET /api/v1/analyze/status/{job_id}**: 進捗取得。
 - **GET /api/v1/talismans**: 解析済み護石一覧の取得。
 - **PATCH /api/v1/talismans/{id}**: 手動修正の保存。
 
 ---
 
-## 4. [Forbidden] 事項
+## 4. エンドポイント詳細
+
+### POST /api/v1/analyze/video
+動画ファイルをアップロードして解析ジョブを開始します。
+
+- **Request Type**: `multipart/form-data`
+- **Parameters**:
+  - `video`: File (Required) - 解析対象の動画ファイル (`.mp4`, `.mov`, `.avi`, `.mkv`)
+- **Response**: `CommonResponse[AnalysisJobResponse]` (202 Accepted)
+
+---
+
+## 5. [Forbidden] 事項
 - 型定義の不一致を許容しないこと。バックエンドは必ず `FastAPI` の自動ドキュメント（`/docs`）が本ドキュメントと同期していることを確認すること。

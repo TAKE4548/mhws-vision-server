@@ -39,7 +39,3 @@ class CommonResponse(BaseModel, Generic[T]):
     status: str = "success"
     data: Optional[T] = None
     message: Optional[str] = None
-
-class VideoAnalysisRequest(BaseModel):
-    # For now, it might be a file upload or a path
-    video_path: str

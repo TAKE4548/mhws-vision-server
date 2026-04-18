@@ -6,18 +6,26 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ## Active Requirements
 
-| ID | Title | Status | Root Cause |
-| :--- | :--- | :--- | :--- |
-
 <!-- Add new REQs here -->
 
 ---
 
 ## Completed Requirements
 
-| ID | Title | Status | Completed At |
-| :--- | :--- | :--- | :--- |
-| REQ-001 | Backend Server Base & Vision Service Integration | done | 2026-04-18 |
+### REQ-001: Backend Server Base & Vision Service Integration
+- **Type**: enhancement
+- **Status**: done
+- **Current step**: none
+- **Priority**: P1
+- **Surface**: Initial backend setup for decoupled architecture.
+- **Root Cause**: Need a standardized FastAPI server to host vision logic.
+- **Requirement**: Establish a FastAPI project with async vision integration.
+- **Acceptance criteria**:
+  - FastAPI server starts successfully.
+  - `/vision` endpoints are integrated.
+  - Unit tests for vision service pass.
+- **Design doc**: none
+- **Completed At**: 2026-04-18
 
 ---
 

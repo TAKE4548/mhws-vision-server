@@ -14,7 +14,7 @@
 ### 🏗️ Backend Engineer (`role-engineer`)
 - **責務**: FastAPIサーバー、DB、VLM連携ロジック、API実装。
 - **メインスキル**: `task-tdd-implementation`, `task-system-design`
-- **主要参照**: `backend/docs/system/MAIN_FLOW.md`
+- **主要参照**: `backend/docs/system/DEVELOPMENT_FLOW.md`
 
 ### 🎨 UX/UI Designer (`role-ux-designer`)
 - **責務**: Reactコンポーネント、Tailwindスタイリング、Canvasインタラクション。

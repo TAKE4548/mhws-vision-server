@@ -21,7 +21,8 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-008: MasterMatcher自動補正ロジックの統合
 - **Type**: enhancement
-- **Status**: ready
+- **Status**: done (2026-04-18)
+- **Current step**: none
 - **Priority**: P0 / Critical
 - **Surface**: `src/vision/master_matcher.py`, `src/services/`
 - **Root Cause**: OCR結果の誤読（類似文字の混同）により、認識データの信頼性が低い。
@@ -29,6 +30,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 - **Acceptance criteria**:
   - OCR後のスキル名がマスタデータ内の正解ラベルに自動変換されること。
   - 変換の信頼度（Confidence）が計算・付与されること。
+- **Completed At**: 2026-04-18
 - **Design doc**: `docs/system/feature_migration_plan.md`
 
 ### REQ-009: ゲーム仕様に基づく論理バリデーション

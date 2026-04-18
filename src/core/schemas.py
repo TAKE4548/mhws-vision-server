@@ -12,6 +12,7 @@ class ValidationStatus(str, Enum):
 class SkillInfo(BaseModel):
     name: str
     level: int
+    confidence: float = 1.0
 
 class TalismanBase(BaseModel):
     rarity: int

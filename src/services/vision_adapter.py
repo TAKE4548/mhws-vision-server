@@ -45,29 +45,35 @@ class VisionService:
 
     def _map_to_talisman_out(self, data: Dict[str, Any]) -> TalismanOut:
         """Maps InferenceEngine dictionary output to TalismanOut Pydantic model."""
+        extracted = data.get("extracted", {})
+        
         # Convert slots: list of Level (e.g. [{"level": 3, ...}, ...]) to list of int
-        slots = [s.get("level", 0) for s in data.get("slots", [])] if isinstance(data.get("slots"), list) else []
+        slots = [s.get("level", 0) for s in extracted.get("slots", [])] if isinstance(extracted.get("slots"), list) else []
         
         # Convert skills: list of dict
         skills = [
-            SkillInfo(name=s.get("name", "Unknown"), level=s.get("level", 0))
-            for s in data.get("skills", [])
+            SkillInfo(
+                name=s.get("name", "Unknown"), 
+                level=s.get("level", 0),
+                confidence=s.get("confidence", 0.0)
+            )
+            for s in extracted.get("skills", [])
         ]
         
         # Determine status
-        raw_status = data.get("status", "error")
+        raw_status = data.get("validation", {}).get("skill", {}).get("status", "error")
         validation_status = ValidationStatus.ERROR
-        if raw_status == "valid":
+        if raw_status == "valid" or data.get("review_status") == "confirmed":
             validation_status = ValidationStatus.VALID
-        elif raw_status == "needs_selection":
+        elif raw_status == "needs_selection" or raw_status == "auto_corrected":
             validation_status = ValidationStatus.NEEDS_SELECTION
             
         return TalismanOut(
             capture_id=data.get("capture_id", "temp_id"), # Should be generated if missing
-            rarity=data.get("rarity", 1),
+            rarity=extracted.get("rarity", {}).get("value", 1),
             slots=slots,
             skills=skills,
-            confidence=data.get("weighted_confidence", 0.0),
+            confidence=data.get("overall_confidence", 0.0),
             validation_status=validation_status
         )
 

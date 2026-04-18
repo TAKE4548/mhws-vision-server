@@ -26,6 +26,7 @@ Pydanticモデル定義のベースとなる共通構造。
 - `skills`: list[object]
     - `name`: string
     - `level`: int
+    - `confidence`: float (0.0-1.0)
 - `confidence`: float (0.0-1.0)
 - `validation_status`: string ("valid", "needs_selection", "error")
 

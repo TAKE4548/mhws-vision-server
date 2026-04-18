@@ -35,6 +35,10 @@ graph TD
     API -->|Create Job| DB[(Database)]
     API -->|Accept| User
     
+    User -->|ROI Preview Request| API
+    API -->|Read Frame| CV_P[OpenCV Previewer]
+    CV_P -->|ROI Crop| User
+    
     subgraph "Background Processing"
         Worker[Task Worker] -->|Poll| DB
         Worker -->|Read Video| CV[OpenCV Processor]
@@ -61,6 +65,7 @@ graph TD
 ## 4. ROIおよびマスターデータ処理方針
 
 ### ROI (Region of Interest) 設定
+- **プレビュー機能**: ユーザーが設定した座標が正しいかを確認するため、`GET /api/v1/vision/preview` を通じてリアルタイムに切り抜き済みWebP画像を返却します。
 - **初期フェーズ**: リポジトリ内の設定ファイル（`config.json` 等）または環境変数による固定値を使用。
 - **拡張フェーズ**: 動画解像度や録画環境に応じた「ROIプロファイル」をDBで管理し、フロントエンドのGUI設定ツールと連携。
 

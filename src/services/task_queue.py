@@ -17,13 +17,14 @@ class TaskManager:
     @staticmethod
     async def create_job(db: AsyncSession, video_path: str) -> str:
         job_id = str(uuid.uuid4())
-        new_job = JobModel(
+        job = JobModel(
             job_id=job_id,
+            video_path=video_path,
             status=AnalysisJobStatus.PENDING.value,
             progress=0.0,
             message=f"Starting analysis for {video_path}"
         )
-        db.add(new_job)
+        db.add(job)
         await db.commit()
         return job_id
 

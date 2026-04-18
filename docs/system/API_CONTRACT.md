@@ -32,12 +32,25 @@ Pydanticモデル定義のベースとなる共通構造。
 ## 3. 主要エンドポイント
 - **POST /api/v1/analyze/video**: 動画解析タスクの登録（`multipart/form-data` 形式）。
 - **GET /api/v1/analyze/status/{job_id}**: 進捗取得。
+- **GET /api/v1/vision/preview**: 解析範囲（ROI）のプレビュー画像（WebP）取得。
 - **GET /api/v1/talismans**: 解析済み護石一覧の取得。
 - **PATCH /api/v1/talismans/{id}**: 手動修正の保存。
 
 ---
 
 ## 4. エンドポイント詳細
+
+### GET /api/v1/vision/preview
+指定されたROI設定に基づき、動画フレームの切り抜き画像を返却します。
+
+- **Parameters (Query)**:
+  - `job_id`: string (Required)
+  - `x`: int (Required) - ROI X座標
+  - `y`: int (Required) - ROI Y座標
+  - `w`: int (Required) - ROI 幅
+  - `h`: int (Required) - ROI 高さ
+  - `timestamp_ms`: int (Optional, Default: 0) - プレビューに使用する時点
+- **Response**: `image/webp` (binary)
 
 ### POST /api/v1/analyze/video
 動画ファイルをアップロードして解析ジョブを開始します。

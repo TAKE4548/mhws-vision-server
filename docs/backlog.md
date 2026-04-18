@@ -8,7 +8,8 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-007: ROIプレビューAPIの実装
 - **Type**: enhancement
-- **Status**: todo
+- **Status**: done (2026-04-18)
+- **Current step**: none
 - **Priority**: P0 / Critical
 - **Surface**: `src/api/v1/endpoints/vision.py`, `src/vision/image_processor.py`
 - **Root Cause**: 分離版システムにおいて、認識範囲（ROI）が正しく設定されているかを確認する手段がない。
@@ -20,7 +21,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-008: MasterMatcher自動補正ロジックの統合
 - **Type**: enhancement
-- **Status**: todo
+- **Status**: ready
 - **Priority**: P0 / Critical
 - **Surface**: `src/vision/master_matcher.py`, `src/services/`
 - **Root Cause**: OCR結果の誤読（類似文字の混同）により、認識データの信頼性が低い。
@@ -32,7 +33,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-009: ゲーム仕様に基づく論理バリデーション
 - **Type**: enhancement
-- **Status**: todo
+- **Status**: ready
 - **Priority**: P1
 - **Surface**: `src/vision/validation.py`
 - **Root Cause**: 入手不可能な組み合わせ（例：レア度に対して多すぎるスロット）が登録されるリスクがある。
@@ -43,7 +44,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-010: 解析補助用テンプレート管理機能
 - **Type**: enhancement
-- **Status**: todo
+- **Status**: ready
 - **Priority**: P2
 - **Surface**: `src/api/v1/endpoints/admin.py`
 - **Root Cause**: スロットアイコン等のテンプレート画像を手動で管理するのが困難。
@@ -54,7 +55,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-011: 確定データの外部エクスポート機能
 - **Type**: enhancement
-- **Status**: todo
+- **Status**: ready
 - **Priority**: P2
 - **Surface**: `src/api/v1/endpoints/export.py`
 - **Root Cause**: 抽出したデータを外部シミュレーター（MHWスキム等）で利用する手段がない。
@@ -65,7 +66,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-012: [拡張] ROIプロファイル管理
 - **Type**: enhancement
-- **Status**: todo
+- **Status**: ready
 - **Priority**: P2
 - **Surface**: `src/db/models.py`, `src/api/v1/endpoints/config.py`
 - **Root Cause**: ユーザーや動画環境ごとに最適なROIが異なるが、現状は固定設定のみ。

@@ -17,6 +17,7 @@ class JobModel(Base):
     __tablename__ = "analysis_jobs"
     
     job_id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    video_path: Mapped[Optional[str]] = mapped_column(String, nullable=True) # Added for REQ-007
     status: Mapped[str] = mapped_column(String, default="pending")
     progress: Mapped[float] = mapped_column(Float, default=0.0)
     message: Mapped[Optional[str]] = mapped_column(String, nullable=True)

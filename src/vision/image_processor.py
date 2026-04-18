@@ -82,3 +82,52 @@ class ImageProcessor:
         variations.append(("hist_eq", eq))
         
         return variations
+
+    @staticmethod
+    def extract_frame(video_path: str, timestamp_ms: int) -> np.ndarray:
+        """Extracts a frame from a video at a specific timestamp (ms)."""
+        cap = cv2.VideoCapture(video_path)
+        if not cap.isOpened():
+            return None
+        
+        cap.set(cv2.CAP_PROP_POS_MSEC, timestamp_ms)
+        ret, frame = cap.read()
+        cap.release()
+        
+        if not ret:
+            return None
+        return frame
+
+    @staticmethod
+    def crop_and_encode_webp(img: np.ndarray, x: int, y: int, w: int, h: int) -> bytes:
+        """Crops an image and encodes it as WebP format."""
+        if img is None or img.size == 0:
+            return None
+        
+        # Ensure cropping is within bounds
+        img_h, img_w = img.shape[:2]
+        x1 = max(0, min(x, img_w))
+        y1 = max(0, min(y, img_h))
+        x2 = max(0, min(x + w, img_w))
+        y2 = max(0, min(y + h, img_h))
+        
+        crop = img[y1:y2, x1:x2]
+        
+        if crop.size == 0:
+            return None
+            
+        # Try OpenCV WebP encoding
+        success, buffer = cv2.imencode(".webp", crop, [cv2.IMWRITE_WEBP_QUALITY, 90])
+        if success:
+            return buffer.tobytes()
+        
+        # Fallback to PIL
+        try:
+            from PIL import Image
+            from io import BytesIO
+            pil_img = Image.fromarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
+            output = BytesIO()
+            pil_img.save(output, format="WEBP", quality=90)
+            return output.getvalue()
+        except Exception:
+            return None

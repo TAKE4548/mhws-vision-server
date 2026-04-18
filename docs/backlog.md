@@ -6,6 +6,23 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ## Active Requirements
 
+### REQ-006: 護石認識エンジンの機能完全移植 (Phase 2)
+- **Type**: enhancement
+- **Status**: todo
+- **Priority**: P1
+- **Surface**: `src/api/v1/endpoints/vision.py`, `src/vision/`, `src/services/`
+- **Root Cause**: 旧モノリス版で実装されていた「ROIプレビュー」「自動補正」「バリデーション」等の高度な機能が分離版バックエンドで未実装。
+- **Requirement**: 旧リポジトリのロジックを FastAPI エンドポイントおよび Service 層へ移植する。
+- **Acceptance criteria**:
+  - `BE-V1`: ROIプレビューAPIが動作し、指定座標の画像を返すこと。
+  - `BE-V2`: OCR結果が静的マスタデータに基づき自動補正されること。
+  - `BE-V3`: レア度/スロット等のゲーム仕様バリデーションが機能すること。
+  - `BE-V4`: 解析補助用テンプレート管理ができること。
+  - `BE-V5`: 確定データの外部エクスポート機能が動作すること。
+  - `BE-V6`: [拡張] ROIプロファイル管理（DB保存）の構造が準備されていること。
+- **Design doc**: `docs/system/feature_migration_plan.md`
+
+
 ### REQ-002: PATCH /talismans/{id} — 護石手動修正エンドポイントの実装
 - **Type**: enhancement
 - **Status**: done (2026-04-18)

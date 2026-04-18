@@ -1,8 +1,8 @@
 # Backend Architecture Specification
 
 ## [Role Requirement]
-- **Role**: `role-engineer`
-- **Scope**: `tmp/backend/src/`
+- **Role**: `role-engineer`, `role-architect`
+- **Scope**: `src/`, `docs/system/`
 - **Forbidden**: ビジネスロジックを `api/` (Routing層) に直接記述すること。
 
 ---
@@ -26,15 +26,50 @@
 
 ---
 
-## 3. 非同期処理の設計方針
-動画解析などの重い処理は、以下のように制御します。
-- **Request**: 解析開始をリクエスト。
-- **Response**: `202 Accepted` と `job_id` を即座に返す。
-- **Processing**: バックグラウンドで `InferenceEngine` を実行。結果は一時ストレージ（またはDB）に保存。
-- **Polling**: フロントエンドが `job_id` を使って進捗を取得。
+## 3. データフローと解析パイプライン
+
+### システムデータフロー
+```mermaid
+graph TD
+    User([User]) -->|Video Upload| API[FastAPI API]
+    API -->|Create Job| DB[(Database)]
+    API -->|Accept| User
+    
+    subgraph "Background Processing"
+        Worker[Task Worker] -->|Poll| DB
+        Worker -->|Read Video| CV[OpenCV Processor]
+        CV -->|ROI Crop| OCR[OCR / Slot Matcher]
+        OCR -->|Correction| Master[Master Data Matcher]
+        Master -->|Update Result| DB
+    end
+    
+    User -->|Polling Status| API
+    API -->|Read| DB
+```
+
+### 解析パイプラインのフェーズ
+1.  **Ingestion**: `multipart/form-data` による動画の受け取りと保存。
+2.  **Preprocessing**: OpenCVによる特定フレームのサンプリングと、ROI（関心領域）に基づいたクロップ処理。
+3.  **Inference**:
+    *   **Slot Detection**: 画像パターンマッチングによるスロット数・レベルの特定。
+    *   **Skill/Rarity OCR**: テキスト認識によるスキル名・レベル・レア度の抽出。
+4.  **Consolidation**: `MasterMatcher` による静的データとの照合と自動補正。
+5.  **Persistence**: 信頼度スコアと共にDBへ保存し、ステータスを `Valid` または `Needs Selection` に更新。
 
 ---
 
-## 4. [Forbidden] 事項 (Agent Architecture Guardrails)
+## 4. ROIおよびマスターデータ処理方針
+
+### ROI (Region of Interest) 設定
+- **初期フェーズ**: リポジトリ内の設定ファイル（`config.json` 等）または環境変数による固定値を使用。
+- **拡張フェーズ**: 動画解像度や録画環境に応じた「ROIプロファイル」をDBで管理し、フロントエンドのGUI設定ツールと連携。
+
+### マスターデータ管理
+- **管理方針**: プロジェクト内に同梱された静的データセット（JSON形式等）をSingle Source of Truth (SSoT) とする。
+- **照合ロジック**: スキル名誤読に対し、編集距離（Levenshtein distance）等を用いた類似度計算により、補正候補を自動的にサジェストまたは適用する。
+
+---
+
+## 5. [Forbidden] 事項 (Agent Architecture Guardrails)
 - **[A-1]**: ビジョンエンジンのインスタンス化をエンドポイント関数内で行わないこと（DIまたはグローバル状態として管理）。
 - **[A-2]**: 外部依存（Ollama等）の失敗時に 500 エラーをそのまま返さず、適切なバリデーションステータスに変換すること。

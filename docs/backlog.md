@@ -6,20 +6,72 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ## Active Requirements
 
-### REQ-006: 護石認識エンジンの機能完全移植 (Phase 2)
+### REQ-007: ROIプレビューAPIの実装
+- **Type**: enhancement
+- **Status**: todo
+- **Priority**: P0 / Critical
+- **Surface**: `src/api/v1/endpoints/vision.py`, `src/vision/image_processor.py`
+- **Root Cause**: 分離版システムにおいて、認識範囲（ROI）が正しく設定されているかを確認する手段がない。
+- **Requirement**: 指定された座標に基づき、動画フレームからの切り抜き画像を返すエンドポイントを実装する。
+- **Acceptance criteria**:
+  - `GET /api/v1/vision/preview` (または相当) が切り抜き画像（PNG/JPG）を返すこと。
+  - フロントエンドから座標パラメータを受け取れること。
+- **Design doc**: `docs/system/feature_migration_plan.md`
+
+### REQ-008: MasterMatcher自動補正ロジックの統合
+- **Type**: enhancement
+- **Status**: todo
+- **Priority**: P0 / Critical
+- **Surface**: `src/vision/master_matcher.py`, `src/services/`
+- **Root Cause**: OCR結果の誤読（類似文字の混同）により、認識データの信頼性が低い。
+- **Requirement**: 静的マスタデータ（スキルリスト）を用いた類似度計算による自動補正機能を統合する。
+- **Acceptance criteria**:
+  - OCR後のスキル名がマスタデータ内の正解ラベルに自動変換されること。
+  - 変換の信頼度（Confidence）が計算・付与されること。
+- **Design doc**: `docs/system/feature_migration_plan.md`
+
+### REQ-009: ゲーム仕様に基づく論理バリデーション
 - **Type**: enhancement
 - **Status**: todo
 - **Priority**: P1
-- **Surface**: `src/api/v1/endpoints/vision.py`, `src/vision/`, `src/services/`
-- **Root Cause**: 旧モノリス版で実装されていた「ROIプレビュー」「自動補正」「バリデーション」等の高度な機能が分離版バックエンドで未実装。
-- **Requirement**: 旧リポジトリのロジックを FastAPI エンドポイントおよび Service 層へ移植する。
+- **Surface**: `src/vision/validation.py`
+- **Root Cause**: 入手不可能な組み合わせ（例：レア度に対して多すぎるスロット）が登録されるリスクがある。
+- **Requirement**: レア度、スロット、スキルレベルの相関関係をチェックするバリデーション層を設ける。
 - **Acceptance criteria**:
-  - `BE-V1`: ROIプレビューAPIが動作し、指定座標の画像を返すこと。
-  - `BE-V2`: OCR結果が静的マスタデータに基づき自動補正されること。
-  - `BE-V3`: レア度/スロット等のゲーム仕様バリデーションが機能すること。
-  - `BE-V4`: 解析補助用テンプレート管理ができること。
-  - `BE-V5`: 確定データの外部エクスポート機能が動作すること。
-  - `BE-V6`: [拡張] ROIプロファイル管理（DB保存）の構造が準備されていること。
+  - 論理矛盾がある場合に `validation_status` を `error` に更新すること。
+- **Design doc**: `docs/system/feature_migration_plan.md`
+
+### REQ-010: 解析補助用テンプレート管理機能
+- **Type**: enhancement
+- **Status**: todo
+- **Priority**: P2
+- **Surface**: `src/api/v1/endpoints/admin.py`
+- **Root Cause**: スロットアイコン等のテンプレート画像を手動で管理するのが困難。
+- **Requirement**: テンプレート画像の抽出・更新をAPI経由で行える仕組みを構築する。
+- **Acceptance criteria**:
+  - 新規テンプレートのアップロードおよび現行テンプレートのプレビューが可能であること。
+- **Design doc**: `docs/system/feature_migration_plan.md`
+
+### REQ-011: 確定データの外部エクスポート機能
+- **Type**: enhancement
+- **Status**: todo
+- **Priority**: P2
+- **Surface**: `src/api/v1/endpoints/export.py`
+- **Root Cause**: 抽出したデータを外部シミュレーター（MHWスキム等）で利用する手段がない。
+- **Requirement**: 汎用的な形式（JSON/CSV）でのデータ出力機能を実装する。
+- **Acceptance criteria**:
+  - 選択した護石データを指定形式でダウンロード可能であること。
+- **Design doc**: `docs/system/feature_migration_plan.md`
+
+### REQ-012: [拡張] ROIプロファイル管理
+- **Type**: enhancement
+- **Status**: todo
+- **Priority**: P2
+- **Surface**: `src/db/models.py`, `src/api/v1/endpoints/config.py`
+- **Root Cause**: ユーザーや動画環境ごとに最適なROIが異なるが、現状は固定設定のみ。
+- **Requirement**: ROI設定を名前付きプロファイルとしてDBに保存・呼び出し可能にする。
+- **Acceptance criteria**:
+  - ユーザーごとに複数のROI設定を保存・削除できること。
 - **Design doc**: `docs/system/feature_migration_plan.md`
 
 

@@ -22,6 +22,12 @@ class TalismanBase(BaseModel):
 
 class TalismanOut(TalismanBase):
     capture_id: str
+
+class TalismanUpdate(BaseModel):
+    rarity: Optional[int] = None
+    slots: Optional[List[int]] = None
+    skills: Optional[List[SkillInfo]] = None
+    validation_status: Optional[ValidationStatus] = None
     
 class AnalysisJobStatus(str, Enum):
     PENDING = "pending"

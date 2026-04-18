@@ -49,5 +49,19 @@ Pydanticモデル定義のベースとなる共通構造。
 
 ---
 
+### PATCH /api/v1/talismans/{id}
+護石データの手動修正を保存します。
+
+- **URL Parameters**:
+  - `id`: string (Required) - 更新対象の `capture_id`
+- **Request Body**: `TalismanUpdate` (Partial update supported)
+    - `rarity`: int (Optional)
+    - `slots`: list[int] (Optional)
+    - `skills`: list[SkillInfo] (Optional)
+    - `validation_status`: string (Optional)
+- **Response**: `CommonResponse[TalismanOut]` (200 OK)
+
+---
+
 ## 5. [Forbidden] 事項
 - 型定義の不一致を許容しないこと。バックエンドは必ず `FastAPI` の自動ドキュメント（`/docs`）が本ドキュメントと同期していることを確認すること。

@@ -8,7 +8,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-002: PATCH /talismans/{id} — 護石手動修正エンドポイントの実装
 - **Type**: enhancement
-- **Status**: ready
+- **Status**: done (2026-04-18)
 - **Current step**: none
 - **Priority**: P1
 - **Surface**: `src/api/v1/endpoints/talismans.py`, `src/services/task_queue.py`, `src/db/`

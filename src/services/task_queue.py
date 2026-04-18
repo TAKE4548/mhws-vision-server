@@ -37,6 +37,29 @@ class TaskManager:
         result = await db.execute(select(TalismanModel).order_by(TalismanModel.created_at.desc()))
         return result.scalars().all()
 
+    @staticmethod
+    async def update_talisman(db: AsyncSession, capture_id: str, update_data: dict) -> Optional[TalismanModel]:
+        """
+        Update a talisman by its capture_id.
+        """
+        result = await db.execute(select(TalismanModel).where(TalismanModel.capture_id == capture_id))
+        talisman = result.scalar_one_or_none()
+        
+        if not talisman:
+            return None
+            
+        for key, value in update_data.items():
+            if value is not None:
+                if key == "skills" and isinstance(value, list):
+                    # Convert SkillInfo objects to dicts if needed
+                    talisman.skills = [v.model_dump() if hasattr(v, "model_dump") else v for v in value]
+                else:
+                    setattr(talisman, key, value)
+        
+        await db.commit()
+        await db.refresh(talisman)
+        return talisman
+
 async def run_analysis_task(job_id: str, video_path: str):
     """
     Background task to process video and save results to DB.

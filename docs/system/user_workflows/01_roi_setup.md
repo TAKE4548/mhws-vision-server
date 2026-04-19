@@ -8,6 +8,7 @@
 キャリブレーションは、認識精度が低下した場合や、録画環境（解像度・アスペクト比）が変更された際に行う詳細設定イベントです。
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'lineColor': '#BBBBBB', 'signalColor': '#BBBBBB', 'signalTextColor': '#BBBBBB', 'labelBoxBkgColor': '#333333', 'labelBoxBorderColor': '#BBBBBB', 'labelTextColor': '#BBBBBB', 'loopTextColor': '#BBBBBB', 'noteBkgColor': '#FFF5AD', 'noteTextColor': '#333333', 'actorBkg': '#EEEEEE', 'actorTextColor': '#333333', 'actorBorder': '#666666' }}}%%
 sequenceDiagram
     actor User as ユーザー
     participant UI as フロントエンド (UI)

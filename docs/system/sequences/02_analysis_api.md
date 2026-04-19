@@ -8,6 +8,7 @@
 アップロード完了後の `pending` 状態から、明示的な `start_analysis` リクエストによって解析が開始されるフローを確認します。
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'lineColor': '#BBBBBB', 'signalColor': '#BBBBBB', 'signalTextColor': '#BBBBBB', 'labelBoxBkgColor': '#333333', 'labelBoxBorderColor': '#BBBBBB', 'labelTextColor': '#BBBBBB', 'loopTextColor': '#BBBBBB', 'noteBkgColor': '#FFF5AD', 'noteTextColor': '#333333', 'actorBkg': '#EEEEEE', 'actorTextColor': '#333333', 'actorBorder': '#666666' }}}%%
 sequenceDiagram
     participant FE as Vision Client
     participant BE as Vision Server (API)

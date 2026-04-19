@@ -89,9 +89,9 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 - **Acceptance criteria**:
   - `PATCH /api/v1/talismans/{id}` がリクエストボディを受け取り、DBを更新して更新後の `TalismanOut` を返すこと。
   - 存在しない `capture_id` に対しては `404 Not Found` を返すこと。
-  - `API_CONTRACT.md` の共通レスポンス形式 `CommonResponse[TalismanOut]` に準拠していること。
+  - `openapi.yaml` の共通レスポンス形式 `CommonResponse[TalismanOut]` に準拠していること。
   - `pytest` による正常系・異常系テストがパスすること。
-- **Design doc**: `docs/system/API_CONTRACT.md`, `docs/system/USER_WORKFLOW.md`
+- **Design doc**: `docs/system/openapi.yaml`, `docs/system/USER_WORKFLOW.md`
 
 ### REQ-005: 内部インポート不備の修正 — Vision モジュールのモジュール化対応
 - **Type**: bug
@@ -127,7 +127,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
   - ファイル形式バリデーションを行い、不正ファイルには `422` を返すこと。
   - 既存の `job_id` 発行形式を維持すること。
 - **Completed At**: 2026-04-18
-- **Design doc**: `docs/system/API_CONTRACT.md`, `docs/system/USER_WORKFLOW.md`
+- **Design doc**: `docs/system/openapi.yaml`, `docs/system/USER_WORKFLOW.md`
 
 ### REQ-001: Backend Server Base & Vision Service Integration
 - **Type**: enhancement

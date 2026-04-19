@@ -1,7 +1,7 @@
 # Project AntiGravity: Talisman Vision - BACKEND
 
 ## Core Values
-1. **SSoT (API Contract)**: All API data structures MUST strictly follow `docs/system/API_CONTRACT.md`.
+1. **SSoT (API Contract)**: All API data structures MUST strictly follow `docs/system/openapi.yaml`.
 2. **Layered Isolation**: Do not mix routing logic with CV/Vision logic. Use Service layer.
 3. **Async Integrity**: Image processing MUST be asynchronous. Never block the main API thread.
 
@@ -16,6 +16,6 @@
 - **task-interface-audit**: Mandatory for architectural reviews.
 
 ## AIDLC Guardrails (Operational)
-1. **Context Isolation**: This is a backend-only repository. Ensure non-backend code (frontend logic) is never mixed or edited here. API Contract (`API_CONTRACT.md`) is the SSoT for cross-repo communication.
+1. **Context Isolation**: This is a backend-only repository. Ensure non-backend code (frontend logic) is never mixed or edited here. OpenAPI specification (`docs/system/openapi.yaml`) is the SSoT for cross-repo communication.
 2. **Auto-Audit**: At the end of every turn, the agent MUST self-verify that the implemented code does not violate any [Forbidden/MUST] constraints defined in this constitution or specific skill files.
 3. **Async Responsibility**: Heavy vision processing MUST NOT block the main event loop. Failure to use async/await or BackgroundTasks for OCR is a critical violation.

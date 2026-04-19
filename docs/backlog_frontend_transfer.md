@@ -43,5 +43,5 @@
 ---
 
 ## 3. 実装上の注意点
-- **API通信**: すべての通信は `docs/system/API_CONTRACT.md` で定義された構造に従うこと。
+- **API通信**: すべての通信は `docs/system/openapi.yaml` で定義された構造に従うこと。
 -デザイン**: `SPEC.md` および既存の「Kinetic Observatory」デザインシステムに基づき、プレミアムなゲームHUD体験を維持すること。

@@ -28,10 +28,9 @@ sequenceDiagram
     Note over BE,TQ: 3. バックグラウンド処理 (BE内部)
     loop 各バッチ処理
         TQ->>DB: Jobのキャンセル状態(status)を確認
-        alt status == cancelled
+        break status == cancelled
             TQ->>TQ: 処理ループを安全に中断・破棄
             BE-->>FE: [Event: job_cancelled]
-            break
         end
 
         TQ->>TQ: Vision Engine: フレーム抽出

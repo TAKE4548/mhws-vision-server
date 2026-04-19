@@ -23,7 +23,7 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-014: メイン解析APIシーケンス（SSE・非同期）と実装の整合・連携
 - **Type**: enhancement
-- **Status**: ready
+- **Status**: done (2026-04-19)
 - **Priority**: P0 / Critical
 - **Surface**: `src/api/v1/endpoints/analyze.py`, `src/services/task_queue.py`
 - **Root Cause**: Interaction / Information Design - 既存の非同期解析の実装が不完全（SSEの実装漏れ、キャンセル処理の欠落等）であり、リアルタイムな状態管理やリカバリを要求する最新のシーケンス設計と乖離している。
@@ -46,6 +46,13 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
   - バックエンド開発完了時の動作保証、およびE2Eエラー時の原因切り分け用ツールとして機能すること。
 - **Completed At**: 2026-04-19
 - **Design doc**: none
+
+### REQ-016: PaddleOCR 実行環境の安定化（Windows/oneDNN対応）
+- **Type**: maintenance
+- **Status**: ready
+- **Priority**: P1 / High
+- **Surface**: `src/vision/ocr_provider.py`, `src/api/main.py`, `requirements.txt`
+- **Root Cause**: Environment/Library Compatibility - PaddleOCR 3.x (PaddleX) が Windows 環境で oneDNN 使用時に内部エラーを吐く問題があり、実動画での解析が不安定。2.x系へのダウングレード、あるいは Linux (Docker) 環境への完全移行を検討・実施する。
 
 ### REQ-007: ROIプレビューAPIの実装
 - **Type**: enhancement

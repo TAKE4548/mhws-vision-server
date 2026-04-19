@@ -13,11 +13,12 @@ class OCRProvider:
     def name_reader(self) -> PaddleOCR:
         """JP reader for skill names."""
         if self._name_reader is None:
+            # PaddleOCR 3.x (PaddleX) arguments
+            device = "gpu" if self.use_gpu else "cpu"
             self._name_reader = PaddleOCR(
-                use_angle_cls=True, 
+                use_textline_orientation=True, 
                 lang='japan', 
-                use_gpu=self.use_gpu, 
-                show_log=False
+                device=device
             )
         return self._name_reader
 
@@ -27,17 +28,16 @@ class OCRProvider:
         if self._lv_reader is None:
             # Force CPU for level reader as per original implementation's comment
             self._lv_reader = PaddleOCR(
-                use_angle_cls=True, 
+                use_textline_orientation=True, 
                 lang='en', 
-                use_gpu=False, 
-                show_log=False
+                device='cpu'
             )
         return self._lv_reader
 
     def ocr_name(self, image):
-        res = self.name_reader.ocr(image, cls=True)
+        res = self.name_reader.ocr(image)
         return res if res else []
 
     def ocr_lv(self, image):
-        res = self.lv_reader.ocr(image, cls=True)
+        res = self.lv_reader.ocr(image)
         return res if res else []

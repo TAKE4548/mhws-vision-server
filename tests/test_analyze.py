@@ -14,7 +14,7 @@ from src.services.vision_adapter import get_vision_service
 def client():
     from fastapi import FastAPI
     app = FastAPI()
-    app.include_router(router)
+    app.include_router(router, prefix="/analyze")
     return TestClient(app)
 
 def test_upload_video_success(client):
@@ -53,7 +53,7 @@ def test_upload_invalid_extension(client):
     response = client.post("/analyze/video", files=files)
     
     assert response.status_code == 422
-    assert "Unsupported file extension" in response.json()["detail"]
+    assert "Unsupported extension" in response.json()["detail"]
 
 def test_upload_missing_file(client):
     """Test request without video file."""

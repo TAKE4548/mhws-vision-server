@@ -148,7 +148,11 @@ def run_scenario_b():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--scenario", choices=["a", "b", "full"], default="full", help="Scenario to run")
+    parser.add_argument("--video", default=VIDEO_PATH, help="Path to the video file for analysis")
     args = parser.parse_args()
+    
+    # Override global VIDEO_PATH if provided
+    VIDEO_PATH = args.video
     
     if args.scenario in ["a", "full"]:
         run_scenario_a()

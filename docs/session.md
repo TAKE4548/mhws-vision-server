@@ -8,12 +8,12 @@ This file tracks the active progress of `/dev` or `/bug` sessions.
 - **Started At**: none
 
 ## Progress Log
+- [x] Step 8: Walkthrough & Closure (2026-04-19) - REQ-014 completed
 - [x] Step 8: Walkthrough & Closure (2026-04-19) - REQ-013 completed
 - [x] Step 8: Walkthrough & Closure (2026-04-18) - REQ-008 completed
-- [x] Step 1: Item Selection (REQ-007 selected)
+- [x] Step 1: Item Selection (REQ-014 selected)
 - [x] Step 2: Handoff Verification
 - [x] Step 3: Design & Specification (implementation_plan.md)
-- [x] Step 4: API Specification Update (Vision Preview API defined)
 - [x] Step 5: Implementation (task.md completed)
 - [x] Step 6: Automated / Manual Verification (pytest passed)
 - [x] Step 7: Documentation Sync

@@ -19,6 +19,7 @@ class JobModel(Base):
     job_id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     video_path: Mapped[Optional[str]] = mapped_column(String, nullable=True) # Added for REQ-007
     status: Mapped[str] = mapped_column(String, default="pending")
+    profile_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     progress: Mapped[float] = mapped_column(Float, default=0.0)
     message: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     result_json: Mapped[Optional[str]] = mapped_column(String, nullable=True) # Result storage

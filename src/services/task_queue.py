@@ -100,53 +100,76 @@ class TaskManager:
                 logger.warning(f"Failed to load default profile {p_file}: {e}")
         return profiles
 
-async def run_analysis_task(job_id: str, video_path: str):
+async def run_analysis_task(job_id: str, video_path: str, profile_id: Optional[str] = None):
     """
     Background task to process video and save results to DB.
+    Enhanced with cancellation check and SSE event emission.
     """
-    logger.info(f"Starting background task for job {job_id}")
+    from src.services.events import event_manager
+    logger.info(f"Starting background task for job {job_id} with profile {profile_id}")
     vision = get_vision_service()
     
     async with AsyncSessionLocal() as db:
         try:
-            # Update status to processing
+            # Update status to processing and set profile_id
             await db.execute(
                 update(JobModel)
                 .where(JobModel.job_id == job_id)
-                .values(status=AnalysisJobStatus.PROCESSING.value, progress=10.0)
+                .values(
+                    status=AnalysisJobStatus.PROCESSING.value, 
+                    progress=0.0,
+                    profile_id=profile_id,
+                    message="Initializing Vision Engine..."
+                )
             )
             await db.commit()
-
-            # ... existing implementation ...
+            
+            # Fetch profile if provided
+            roi_profile = None
+            if profile_id:
+                res = await db.execute(select(ROIProfileModel).where(ROIProfileModel.profile_id == profile_id))
+                roi_profile = res.scalar_one_or_none()
+                if roi_profile:
+                    logger.info(f"Loaded ROI profile: {roi_profile.name}")
+                    # TODO: Pass this profile to vision.analyze_frame if the engine supports it
+            
             cap = cv2.VideoCapture(video_path)
             if not cap.isOpened():
                 raise Exception(f"Failed to open video: {video_path}")
             
             total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-            # ... loop ...
             frames_processed = 0
             found_talismans = 0
             
-            # Simple loop: process every N frames to simulate finding items
-            # In production, we use the vision.pipeline which handles stillness detection
-            skip_n = 300 # Extract every 5 seconds at 60fps
+            # Extract every N frames to simulate finding items
+            skip_n = 300 
             
             while True:
+                # 1. CHECK FOR CANCELLATION
+                # We need to refresh the job from DB to check status
+                refresh_res = await db.execute(select(JobModel).where(JobModel.job_id == job_id))
+                current_job = refresh_res.scalar_one_or_none()
+                if current_job and current_job.status == AnalysisJobStatus.CANCELLED.value:
+                    logger.info(f"Job {job_id} was cancelled. Stopping task.")
+                    await event_manager.publish(job_id, "job_cancelled", {"job_id": job_id, "message": "Analysis cancelled by user"})
+                    break
+
                 ret, frame = cap.read()
                 if not ret:
                     break
                 
                 frames_processed += 1
                 if frames_processed % skip_n == 0:
+                    # 2. EMIT EVENT: capture_extracted
+                    temp_capture_id = f"{job_id}_{found_talismans}"
+                    await event_manager.publish(job_id, "capture_extracted", {"capture_id": temp_capture_id})
+
                     # Analyze frame
                     talisman: TalismanOut = await vision.analyze_frame(frame)
                     
-                    # Generate unique capture_id for storage
-                    unique_id = f"{job_id}_{found_talismans}"
-                    
-                    # Save to DB
+                    # 3. SAVE TO DB
                     new_talisman = TalismanModel(
-                        capture_id=unique_id,
+                        capture_id=temp_capture_id,
                         job_id=job_id,
                         rarity=talisman.rarity,
                         slots=talisman.slots,
@@ -157,32 +180,44 @@ async def run_analysis_task(job_id: str, video_path: str):
                     db.add(new_talisman)
                     found_talismans += 1
                     
-                    # Update progress and store latest result in JobModel
-                    progress = 10.0 + (90.0 * (frames_processed / total_frames))
+                    # 4. EMIT EVENT: talisman_analyzed
+                    await event_manager.publish(job_id, "talisman_analyzed", {
+                        "capture_id": temp_capture_id,
+                        "data": talisman.model_dump()
+                    })
+                    
+                    # 5. UPDATE PROGRESS & EMIT EVENT
+                    progress = min((frames_processed / total_frames) * 100.0, 99.0)
                     await db.execute(
                         update(JobModel)
                         .where(JobModel.job_id == job_id)
                         .values(
-                            progress=min(progress, 99.0),
-                            result_json=talisman.model_dump_json()
+                            progress=progress,
+                            result_json=talisman.model_dump_json() if found_talismans == 1 else JobModel.result_json
                         )
                     )
                     await db.commit()
+                    await event_manager.publish(job_id, "progress", {"progress": progress})
 
             cap.release()
 
-            # Finalize job
-            await db.execute(
-                update(JobModel)
-                .where(JobModel.job_id == job_id)
-                .values(
-                    status=AnalysisJobStatus.COMPLETED.value, 
-                    progress=100.0,
-                    message=f"Completed. Found {found_talismans} talismans."
+            # Finalize job if not cancelled
+            refresh_res = await db.execute(select(JobModel).where(JobModel.job_id == job_id))
+            current_job = refresh_res.scalar_one_or_none()
+            
+            if current_job and current_job.status != AnalysisJobStatus.CANCELLED.value:
+                await db.execute(
+                    update(JobModel)
+                    .where(JobModel.job_id == job_id)
+                    .values(
+                        status=AnalysisJobStatus.COMPLETED.value, 
+                        progress=100.0,
+                        message=f"Completed. Found {found_talismans} talismans."
+                    )
                 )
-            )
-            await db.commit()
-            logger.info(f"Job {job_id} completed successfully.")
+                await db.commit()
+                await event_manager.publish(job_id, "job_completed", {"job_id": job_id, "total": found_talismans})
+                logger.info(f"Job {job_id} completed successfully.")
 
         except Exception as e:
             logger.error(f"Error in background task {job_id}: {e}")
@@ -192,6 +227,7 @@ async def run_analysis_task(job_id: str, video_path: str):
                 .values(status=AnalysisJobStatus.FAILED.value, message=str(e))
             )
             await db.commit()
+            await event_manager.publish(job_id, "job_failed", {"job_id": job_id, "error": str(e)})
         finally:
             # CLEANUP: Delete the temporary video file
             from pathlib import Path

@@ -27,11 +27,15 @@
 5. **Consolidation**: `MasterMatcher` によるデータの正規化と補正。
 6. **Persistence**: SQLiteへの保存とステータス更新。
 
-## 3. 非同期タスク管理
-初期実装では Python の `BackgroundTasks` を使用してインプロセスで実行しています。
+### 3. 非同期タスク管理
+解析処理は FastAPI の `BackgroundTasks` を利用してインプロセスで実行されます。
 
-- **タスク管理**: `src/services/task_queue.py` がジョブの状態遷移（pending -> processing -> completed/failed）を管理。
-- **排他制御**: 重い解析処理が競合しないよう、内部的なセマフォやキューイングによる制御が検討されています。
+- **解析フロー**:
+  1. **ジョブ登録**: `POST /analyze/video` で動画をアップロードし、DBに `PENDING` 状態のレコードを作成。
+  2. **解析開始**: `POST /analyze/start/{job_id}` でプロファイルIDを指定し、バックグラウンドタスクを起動。
+  3. **進捗通知 (SSE)**: `GET /analyze/events/{job_id}` を通じて、進捗や抽出結果をリアルタイム通知。
+- **タスク管理**: `src/services/task_queue.py` がジョブの状態遷移（pending -> processing -> completed/failed/cancelled）を管理。
+- **イベント管理**: `src/services/events.py` の `JobEventManager` がメモリ内で SSE 用のキューイングと配信を仲介。
 
 ## 4. エラーハンドリング指針
 - ビジョンエンジン等の外部依存部分でのエラーは、Jobのステータスを `failed` に更新し、エラーメッセージをユーザーが（ステータス確認API経由で）確認できるようにします。

@@ -4,11 +4,13 @@ import os
 from pathlib import Path
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, UploadFile, File, Form
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.core.schemas import AnalysisJobResponse, CommonResponse, AnalysisJobStatus
+from src.core.schemas import AnalysisJobResponse, CommonResponse, AnalysisJobStatus, AnalysisStartRequest
 from src.db.database import get_db
 from src.services.task_queue import TaskManager, run_analysis_task
+from src.services.events import event_manager
 
 router = APIRouter()
 
@@ -19,11 +21,11 @@ UPLOAD_DIR = Path("src/data/uploads")
 @router.post("/video", response_model=CommonResponse[AnalysisJobResponse], status_code=202)
 async def create_analysis_job(
     video: UploadFile = File(...),
-    background_tasks: BackgroundTasks = BackgroundTasks(),
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Standard file upload endpoint.
+    Step 1: Upload video and create a pending job.
+    Does NOT start analysis automatically.
     """
     suffix = Path(video.filename).suffix.lower()
     if suffix not in ALLOWED_EXTENSIONS:
@@ -43,9 +45,72 @@ async def create_analysis_job(
         raise HTTPException(status_code=500, detail=str(e))
 
     job_id = await TaskManager.create_job(db, final_video_path)
-    background_tasks.add_task(run_analysis_task, job_id, final_video_path)
     
     return CommonResponse(data=AnalysisJobResponse(job_id=job_id, status=AnalysisJobStatus.PENDING))
+
+@router.post("/start/{job_id}", response_model=CommonResponse[AnalysisJobResponse])
+async def start_analysis(
+    job_id: str,
+    request: AnalysisStartRequest,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Step 2: Start analysis for a pending job with a specific ROI profile.
+    """
+    job = await TaskManager.get_job_status(db, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    if job.status != AnalysisJobStatus.PENDING.value:
+        raise HTTPException(status_code=400, detail=f"Job is already in {job.status} status")
+
+    # Start background task
+    background_tasks.add_task(run_analysis_task, job_id, job.video_path, request.profile_id)
+    
+    return CommonResponse(
+        data=AnalysisJobResponse(job_id=job_id, status=AnalysisJobStatus.PROCESSING),
+        message="Analysis started"
+    )
+
+@router.get("/events/{job_id}")
+async def get_analysis_events(job_id: str):
+    """
+    Step 3: Subscribe to real-time analysis events via SSE.
+    """
+    return StreamingResponse(
+        event_manager.subscribe(job_id),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no"
+        }
+    )
+
+@router.post("/cancel/{job_id}", response_model=CommonResponse[AnalysisJobResponse])
+async def cancel_analysis(job_id: str, db: AsyncSession = Depends(get_db)):
+    """
+    Cancel an ongoing analysis job.
+    """
+    job = await TaskManager.get_job_status(db, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    from sqlalchemy import update
+    from src.db.database import JobModel
+    
+    await db.execute(
+        update(JobModel)
+        .where(JobModel.job_id == job_id)
+        .values(status=AnalysisJobStatus.CANCELLED.value, message="Cancelled by user")
+    )
+    await db.commit()
+    
+    return CommonResponse(
+        data=AnalysisJobResponse(job_id=job_id, status=AnalysisJobStatus.CANCELLED),
+        message="Cancel request received"
+    )
 
 @router.get("/status/{job_id}", response_model=CommonResponse[AnalysisJobResponse])
 async def get_job_status(job_id: str, db: AsyncSession = Depends(get_db)):

@@ -35,6 +35,10 @@ class AnalysisJobStatus(str, Enum):
     PROCESSING = "processing"
     COMPLETED = "completed"
     FAILED = "failed"
+    CANCELLED = "cancelled"
+
+class AnalysisStartRequest(BaseModel):
+    profile_id: str
 
 class AnalysisJobResponse(BaseModel):
     job_id: str

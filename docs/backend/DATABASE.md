@@ -10,19 +10,19 @@
 
 ## 2. テーブル定義
 
-### `analysis_jobs` (解析ジョブ管理)
-動画解析タスクの状態と進捗を管理します。
+### 1. `analysis_jobs` (解析ジョブ管理)
+動画解析の全体的な状態を管理します。
 
-| カラム名 | 型 | 説明 |
+| Column | Type | Description |
 | :--- | :--- | :--- |
-| `job_id` | String (PK) | ジョブの一意識別子 (UUID) |
-| `video_path` | String | 解析対象動画の内部パス |
-| `status` | String | 状態 (`pending`, `processing`, `completed`, `failed`) |
-| `progress` | Float | 解析進捗 (0.0 - 1.0) |
-| `message` | String | エラーメッセージまたはステータス詳細 |
-| `result_json` | String | 解析結果のバックアップ/スナップショット |
-| `created_at` | DateTime | ジョブ作成日時 |
-| `updated_at` | DateTime | 最終更新日時 |
+| `job_id` | `VARCHAR` (PK) | UUID形式のジョブ識別子 |
+| `video_path` | `VARCHAR` | アップロードされた動画の保存パス |
+| `profile_id` | `VARCHAR` (FK) | 解析に使用するROIプロファイルのID |
+| `status` | `VARCHAR` | `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`, `CANCELLED` |
+| `progress` | `FLOAT` | 0.0 〜 1.0 の進捗率 |
+| `message` | `TEXT` | 処理状況やエラー内容のテキスト |
+| `created_at` | `DATETIME` | 作成日時 |
+| `updated_at` | `DATETIME` | 最終更新日時 |
 
 ### `talismans` (解析済み護石データ)
 抽出された護石情報とそのバリデーション状態を保持します。

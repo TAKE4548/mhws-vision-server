@@ -1,3 +1,9 @@
+import os
+# Set environment variables before any paddle-related imports
+os.environ["PADDLE_DISABLE_ONEDNN"] = "1"
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from src.api.v1.router import api_router

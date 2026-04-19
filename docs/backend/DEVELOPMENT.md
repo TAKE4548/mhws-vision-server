@@ -27,10 +27,14 @@ python -m src.api.main
 ```
 起動後、`http://localhost:8000/docs` にアクセスすることで、Swagger UI を通じて API を試用できます。
 
-## 3. テストの実行
-`pytest` を使用して単体テストおよび統合テストを実行します。
+### シーケンス検証 (E2E Driver)
+複雑な API シーケンス（SSE受信等）を検証するために、専用のドライバスクリプトが用意されています。
 ```powershell
-pytest tests/
+# 解析ワークフロー全体を検証
+python tools/e2e_driver.py --scenario a
+
+# キャンセル処理を検証
+python tools/e2e_driver.py --scenario b
 ```
 
 ## 4. コーディング規約

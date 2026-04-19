@@ -15,14 +15,20 @@ sequenceDiagram
     participant TQ as TaskManager (Async)
     participant DB as SQLite
 
-    Note over FE,BE: 1. 解析開始の指示
+    Note over FE,BE: 1. 動画のアップロード
+    FE->>BE: POST /api/v1/analyze/video
+    Note right of FE: Body: multipart/form-data (video)
+    BE->>DB: Jobレコード(pending状態)を新規作成
+    BE-->>FE: HTTP 202 Accepted (job_id返却)
+
+    Note over FE,BE: 2. 解析開始の指示
     FE->>BE: POST /api/v1/analyze/start/{job_id}
     Note right of FE: Body: { profile_id: "uuid-..." }
     BE->>DB: Jobのステータスを processing または queued に更新
     BE->>TQ: プロファイル情報を添えて解析タスクをキューイング
     BE-->>FE: HTTP 200 OK (Analysis Started)
 
-    Note over FE,BE: 2. SSE イベントストリームの確立
+    Note over FE,BE: 3. SSE イベントストリームの確立
     FE->>BE: GET /api/v1/analyze/events/{job_id}
     BE-->>FE: Connection Established (text/event-stream)
 

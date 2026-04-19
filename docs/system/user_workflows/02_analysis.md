@@ -14,9 +14,13 @@ sequenceDiagram
     participant UI as フロントエンド (UI)
     participant Sys as システム (Backend)
 
+    User->>UI: 録画した動画を選択
+    UI->>Sys: 動画をアップロード (POST /analyze/video)
+    Sys-->>UI: ジョブID発行 (アップロード完了)
+
     User->>UI: 解析開始を確定
     UI->>Sys: 解析ジョブをスタート (POST /analyze/start)
-    Sys-->>UI: ジョブID発行
+    Sys-->>UI: 解析受付完了
     
     UI->>Sys: リアルタイムイベント監視 (GET /analyze/events SSE)
     Sys-->>UI: Connected

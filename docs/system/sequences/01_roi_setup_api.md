@@ -1,38 +1,48 @@
-# System Sequence: 初期設定 & ROI調整 (API)
+# System Sequence: 階層型ROIキャリブレーション (API)
 
-本ドキュメントでは、初期設定フェーズにおけるフロントエンド(FE)とバックエンド(BE)間の API による情報のやり取りを定義します。
+本ドキュメントでは、詳細なROIキャリブレーション時におけるフロントエンド(FE)とバックエンド(BE)間の API によるインタラクションを定義します。
 
 ---
 
 ## API シーケンス
-本フローでは、動画ファイルのアップロードと、ROIプレビュー画像の取得の整合性を確認します。
+キャリブレーションは、親ROIから始まり、段階的に詳細なパラメータ（子ROI、正規化ポイント）を確定させるフローです。
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'lineColor': '#BBBBBB', 'signalColor': '#BBBBBB', 'signalTextColor': '#BBBBBB', 'labelBoxBkgColor': '#333333', 'labelBoxBorderColor': '#BBBBBB', 'labelTextColor': '#BBBBBB', 'loopTextColor': '#BBBBBB', 'noteBkgColor': '#FFF5AD', 'noteTextColor': '#333333', 'actorBkg': '#EEEEEE', 'actorTextColor': '#333333', 'actorBorder': '#666666' }}}%%
 sequenceDiagram
     participant FE as Vision Client
     participant BE as Vision Server (FastAPI)
     participant VS as Vision Engine (CV)
 
-    Note over FE,BE: 1. 動画ファイルのアップロード
-    FE->>BE: POST /api/v1/analyze/video (Multipart/Form-Data)
-    Note right of FE: Body: { video: File }
-    BE->>BE: ファイルを一時保存 (src/data/uploads/)
-    BE->>BE: Jobレコード作成 (DB)
-    BE-->>FE: HTTP 202 Accepted
-    Note left of BE: Response: { data: { job_id: "uuid-..." } }
+    Note over FE,BE: 1. サンプルフレームの取得 (既存Jobまたは基準静止画)
+    FE->>BE: GET /api/v1/vision/preview?job_id=...&timestamp_ms=...&x=0&y=0&w=1920&h=1080
+    BE-->>FE: image/webp (Base Frame)
 
-    Note over FE,BE: 2. ROIプレビューの反映
-    loop ユーザーが座標を変更する度に実行
-        FE->>BE: GET /api/v1/vision/preview?job_id=...&x=10&y=20&w=200&h=100
-        BE->>VS: 指定された job_id の動画からフレーム抽出
-        VS-->>BE: ndarray (Image Data)
-        BE->>BE: crop (x,y,w,h) & transform to WebP
-        BE-->>FE: image/webp (Binary Data)
+    Note over FE,BE: 2. 親ROI (Parent Window) のプレビューと確定
+    FE->>BE: GET /api/v1/vision/preview?job_id=...&x=100&y=100&w=500&h=800
+    BE-->>FE: image/webp (Cropped Window)
+    Note left of FE: FE側で親ROI座標を保持
+
+    Note over FE,BE: 3. 子ROI (Children) および 正規化ポイントの調整
+    loop 各要素のクロップ確認
+        FE->>BE: GET /api/v1/vision/preview?job_id=...&x=120&y=120&w=100&h=50 (相対座標を絶対座標に変換して送信)
+        BE-->>FE: image/webp (Item Crop)
     end
+    Note left of FE: FE側で RelativeRect 構造を動的に生成
+
+    Note over FE,BE: 4. キャリブレーション設定（プロファイル）の保存
+    FE->>BE: POST /api/v1/config/roi/profiles
+    Note right of FE: Body: { name: "standard", resolution: {...}, parent_window: {...}, rarity: {...}, slots: [...], skills: [...] }
+    BE->>BE: プロファイルをDBに永続化 (ROIConfig)
+    BE-->>FE: HTTP 201 Created
+    Note left of BE: Response: { data: { profile_id: "uuid-..." } }
 ```
 
 ## OpenAPI 仕様との整合性チェック
-- [x] `POST /analyze/video`: `multipart/form-data` 形式で動画ファイルを受け取り、`job_id` を返却する仕様と一致。
-- [x] `GET /vision/preview`: クエリパラメータ（x, y, w, h, job_id）を受け取り、バイナリ画像を返却する仕様と一致。
-- [ ] 懸念事項: 特になし。プレビュー時の `timestamp_ms` のデフォルト値(0)が実装とOpenAPIで整合していることを確認済み。
+- [x] `GET /vision/preview`: 任意の矩形座標でプレビュー画像を取得できるため、階層構造のどのステップでも利用可能。
+- [x] `POST /config/roi/profiles`: シーケンスの最終的な保存操作に対応。`ROIProfile` スキーマと一致。
+
+---
+
+## 実装上の注意
+- **座標変換**: API (`GET /vision/preview`) は常に絶対座標を受け取るため、フロントエンド側で「親ROI(Canvas)上の座標」を「動画全体の絶対座標」に変換してリクエストを投げる必要があります。
+- **レスポンス速度**: キャリブレーション中はプレビュー要求が頻発するため、`Vision Engine` によるフレーム抽出は高速である必要があります。

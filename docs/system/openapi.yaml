@@ -33,6 +33,39 @@ paths:
         '422':
           description: Validation Error
 
+  /analyze/start/{job_id}:
+    post:
+      tags: [analyze]
+      summary: Start analysis for a job
+      operationId: start_analysis
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                profile_id:
+                  type: string
+                  description: ID of a saved ROI profile to use
+                custom_roi:
+                  $ref: '#/components/schemas/ROIProfile'
+              description: Specify either profile_id or a full custom_roi object.
+      responses:
+        '200':
+          description: Analysis started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisJobCommonResponse'
+        '404':
+          description: Job not found
+
   /analyze/status/{job_id}:
     get:
       tags: [analyze]
@@ -101,11 +134,76 @@ paths:
         '404':
           description: Job not found
 
+  /config/roi/profiles:
+    get:
+      tags: [config]
+      summary: List all ROI calibration profiles
+      operationId: list_roi_profiles
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, default: success }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ROIProfile'
+    post:
+      tags: [config]
+      summary: Save a new ROI calibration profile
+      operationId: save_roi_profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ROIProfile'
+      responses:
+        '201':
+          description: Profile created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, default: success }
+                  data:
+                    $ref: '#/components/schemas/ROIProfile'
+
+  /config/roi/profiles/default:
+    get:
+      tags: [config]
+      summary: Get default ROI calibration profiles
+      operationId: get_default_roi_profiles
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, default: success }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ROIProfile'
+
   /talismans:
     get:
       tags: [talismans]
       summary: List all analyzed talismans
       operationId: list_talismans
+      parameters:
+        - name: job_id
+          in: query
+          schema:
+            type: string
+          description: Filter by job ID
       responses:
         '200':
           description: Success
@@ -113,6 +211,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TalismanListCommonResponse'
+
+  /talismans/{capture_id}:
+    get:
+      tags: [talismans]
+      summary: Get talisman details
+      operationId: get_talisman
+      parameters:
+        - name: capture_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TalismanCommonResponse'
+        '404':
+          description: Talisman not found
 
   /talismans/{capture_id}:
     patch:
@@ -138,6 +257,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TalismanCommonResponse'
+        '404':
+          description: Talisman not found
+    
+    delete:
+      tags: [talismans]
+      summary: Delete a talisman
+      operationId: delete_talisman
+      parameters:
+        - name: capture_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Deleted
         '404':
           description: Talisman not found
 
@@ -260,3 +395,83 @@ components:
           type: string
           nullable: true
       required: [status]
+
+    ROIProfile:
+      type: object
+      properties:
+        profile_id:
+          type: string
+        name:
+          type: string
+        resolution:
+          type: object
+          properties:
+            width: { type: integer }
+            height: { type: integer }
+        parent_window:
+          $ref: '#/components/schemas/Rect'
+        rarity:
+          $ref: '#/components/schemas/RelativeRect'
+        slots:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/SlotROI'
+        skills:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/SkillROI'
+        normalization:
+          $ref: '#/components/schemas/NormalizationPoints'
+      required: [name, resolution, parent_window]
+
+    Rect:
+      type: object
+      properties:
+        x: { type: integer }
+        y: { type: integer }
+        w: { type: integer }
+        h: { type: integer }
+      required: [x, y, w, h]
+
+    RelativeRect:
+      type: object
+      properties:
+        x_rel: { type: integer }
+        y_rel: { type: integer }
+        w: { type: integer }
+        h: { type: integer }
+      required: [x_rel, y_rel, w, h]
+
+    Point:
+      type: object
+      properties:
+        x_rel: { type: integer }
+        y_rel: { type: integer }
+      required: [x_rel, y_rel]
+
+    SlotROI:
+      type: object
+      properties:
+        id: { type: integer }
+        icon: { $ref: '#/components/schemas/RelativeRect' }
+        level: { $ref: '#/components/schemas/RelativeRect' }
+      required: [id, icon, level]
+
+    SkillROI:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { $ref: '#/components/schemas/RelativeRect' }
+        level: { $ref: '#/components/schemas/RelativeRect' }
+      required: [id, name, level]
+
+    NormalizationPoints:
+      type: object
+      properties:
+        bg_point: { $ref: '#/components/schemas/Point' }
+        frame_point: { $ref: '#/components/schemas/Point' }
+      required: [bg_point, frame_point]

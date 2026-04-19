@@ -6,6 +6,44 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ## Active Requirements
 
+### REQ-013: ROIキャリブレーションAPIシーケンスと実装の整合・連携
+- **Type**: bug
+- **Status**: ready
+- **Priority**: P0 / Critical
+- **Surface**: `src/api/v1/endpoints/config.py` (or ROI API endpoints)
+- **Root Cause**: Interaction Design - 既存のシステム設計が粗末でE2Eエラーが多発し、メインの解析ワークフローを動かす前提となるROI設定シーケンスが正常に機能していない。
+- **Requirement**: `01_roi_setup.md` および `01_roi_setup_api.md` で再定義されたイベントワークフロー・APIシーケンスに沿って、バックエンドの実装（API、状態管理）を修正・整合させる。
+- **Acceptance criteria**:
+  - `01_roi_setup_api.md` で定義されたAPIリクエスト/レスポンス仕様にバックエンドが完全に準拠すること。
+  - ROI設定フローがE2Eテストでエラーなく完走し、後続のメイン解析ワークフローへ正常に繋がること。
+- **Design doc**: `docs/system/user_workflows/01_roi_setup.md`, `docs/system/sequences/01_roi_setup_api.md`
+
+### REQ-014: メイン解析APIシーケンス（SSE・非同期）と実装の整合・連携
+- **Type**: enhancement
+- **Status**: ready
+- **Priority**: P0 / Critical
+- **Surface**: `src/api/v1/endpoints/analyze.py`, `src/services/task_queue.py`
+- **Root Cause**: Interaction / Information Design - 既存の非同期解析の実装が不完全（SSEの実装漏れ、キャンセル処理の欠落等）であり、リアルタイムな状態管理やリカバリを要求する最新のシーケンス設計と乖離している。
+- **Requirement**: `02_analysis.md` および `02_analysis_api.md` で設計されたシーケンス（アップロードと解析開始の分離、SSEによる進捗・結果ストリーム通知、キャンセル・リカバリ処理）をバックエンドに実装・整合させる。
+- **Acceptance criteria**:
+  - `POST /api/v1/analyze/start/{job_id}` でプロファイル情報を付与して解析を開始できること。
+  - `GET /api/v1/analyze/events/{job_id}` でSSEストリームを通じたイベント（`progress`, `talisman_analyzed`, `job_completed` 等）を受け取れること。
+  - `POST /api/v1/analyze/cancel/{job_id}` で的確にバックグラウンドタスクが破棄されること。
+- **Design doc**: `docs/system/user_workflows/02_analysis.md`, `docs/system/sequences/02_analysis_api.md`
+
+### REQ-015: バックエンド単体動作・シーケンス検証用ドライバの実装
+- **Type**: enhancement
+- **Status**: done (2026-04-19)
+- **Priority**: P1
+- **Surface**: `tools/e2e_driver.py`
+- **Root Cause**: Interaction Design - バックエンドとフロントエンドが分離しており、SSEや複数エンドポイントに跨る複雑なAPIシーケンスを手軽に検証する手段がない。結果としてE2Eテストに依存し、エラー発生時にフロント/バックの責任境界の切り分け工数が激増している。
+- **Requirement**: OpenAPI仕様や設計済みシーケンス（ROI設定・非同期解析等）の通りにバックエンドが単独で正しく動作するかを、フロントエンドUIを介さずに programmatic に実行・確認・検証できるスタブ・ドライバ（スクリプトまたはテストハーネス）を作成する。
+- **Acceptance criteria**:
+  - フロントエンドを起動せずに、バックエンドのコンソール上またはスクリプト実行のみで複雑なシーケンス（SSE受信やファイルアップロードの完走）がテストできること。
+  - バックエンド開発完了時の動作保証、およびE2Eエラー時の原因切り分け用ツールとして機能すること。
+- **Completed At**: 2026-04-19
+- **Design doc**: none
+
 ### REQ-007: ROIプレビューAPIの実装
 - **Type**: enhancement
 - **Status**: done (2026-04-18)

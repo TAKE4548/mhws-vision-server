@@ -143,7 +143,8 @@ paths:
       parameters:
         - name: job_id
           in: query
-          required: true
+          required: false
+          description: Video job ID. If not provided, a sample frame from src/data/sample.webp will be used for initial calibration.
           schema:
             type: string
         - name: x
@@ -241,6 +242,36 @@ paths:
                     items:
                       $ref: '#/components/schemas/ROIProfile'
 
+  /config/master-data:
+    get:
+      tags: [config]
+      summary: Get game master data for talisman correction
+      description: Returns a list of all possible skills, rarity ranges, and valid slot combinations to assist in manual corrections.
+      operationId: get_master_data
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, default: success }
+                  data:
+                    type: object
+                    properties:
+                      skills:
+                        type: array
+                        items: { type: string }
+                        description: List of all skill names
+                      rarity_range:
+                        type: object
+                        properties:
+                          min: { type: integer }
+                          max: { type: integer }
+                      slot_max_level: { type: integer }
+                required: [status, data]
+
   /talismans:
     get:
       tags: [talismans]
@@ -328,7 +359,7 @@ components:
   schemas:
     ValidationStatus:
       type: string
-      enum: [valid, needs_selection, error]
+      enum: [processing, valid, needs_selection, error]
     
     AnalysisJobStatus:
       type: string
@@ -369,11 +400,9 @@ components:
         capture_id:
           type: string
         rarity:
-          type: integer
+          $ref: '#/components/schemas/ConfidenceValueInt'
         slots:
-          type: array
-          items:
-            type: integer
+          $ref: '#/components/schemas/ConfidenceValueListInt'
         skills:
           type: array
           items:
@@ -383,9 +412,26 @@ components:
           format: float
           minimum: 0.0
           maximum: 1.0
+          description: Overall confidence score for the entire talisman.
         validation_status:
           $ref: '#/components/schemas/ValidationStatus'
       required: [capture_id, rarity, slots, skills, confidence, validation_status]
+
+    ConfidenceValueInt:
+      type: object
+      properties:
+        value: { type: integer }
+        confidence: { type: number, format: float }
+      required: [value, confidence]
+    
+    ConfidenceValueListInt:
+      type: object
+      properties:
+        value:
+          type: array
+          items: { type: integer }
+        confidence: { type: number, format: float }
+      required: [value, confidence]
 
     # SSE Event Models
     CaptureExtractedEventData:

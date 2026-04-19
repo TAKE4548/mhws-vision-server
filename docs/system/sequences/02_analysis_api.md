@@ -41,10 +41,11 @@ sequenceDiagram
         end
 
         TQ->>TQ: Vision Engine: フレーム抽出
+        TQ->>DB: capture_id をステータス processing で保存
         BE-->>FE: [Event: capture_extracted] (capture_id: 123)
 
         TQ->>TQ: Vision Engine: OCR & 解析
-        TQ->>DB: 解析結果を保存
+        TQ->>DB: 解析結果を保存し、ステータスを valid/needs_selection 等に更新
         TQ->>DB: progress をインクリメント
         
         alt 解析成功
@@ -61,6 +62,7 @@ sequenceDiagram
     Note over FE,BE: 4. キャンセル指示 (途中の場合)
     FE->>BE: POST /api/v1/analyze/cancel/{job_id}
     BE->>DB: Jobステータスを cancelled に更新
+    Note right of BE: 実行中のタスクは次のバッチの切れ目で停止。それまでに保存された護石データは保持される。
     BE-->>FE: HTTP 200 OK
 ```
 

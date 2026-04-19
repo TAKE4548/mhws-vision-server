@@ -41,9 +41,21 @@ def run_scenario_a():
             "name": "test_profile",
             "resolution": {"width": 1920, "height": 1080},
             "parent_window": {"x": 100, "y": 100, "w": 500, "h": 800},
-            "rarity": {"x": 10, "y": 10, "w": 50, "h": 20},
-            "slots": [],
-            "skills": []
+            "rarity": {"x_rel": 10, "y_rel": 10, "w": 50, "h": 20},
+            "slots": [
+                {
+                    "id": 0,
+                    "icon": {"x_rel": 0, "y_rel": 0, "w": 10, "h": 10},
+                    "level": {"x_rel": 10, "y_rel": 0, "w": 5, "h": 5}
+                }
+            ],
+            "skills": [
+                {
+                    "id": 0,
+                    "name": {"x_rel": 0, "y_rel": 0, "w": 10, "h": 10},
+                    "level": {"x_rel": 10, "y_rel": 0, "w": 5, "h": 5}
+                }
+            ]
         }
         profile_res = client.post("/api/v1/config/roi/profiles", json=profile_payload)
         # Expected: 201 Created

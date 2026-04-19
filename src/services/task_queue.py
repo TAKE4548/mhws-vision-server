@@ -7,8 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 import cv2
 
-from src.db.database import JobModel, TalismanModel, AsyncSessionLocal
-from src.core.schemas import AnalysisJobStatus, TalismanOut
+import json
+from pathlib import Path
+from src.db.database import JobModel, TalismanModel, ROIProfileModel, AsyncSessionLocal
+from src.core.schemas import AnalysisJobStatus, TalismanOut, ROIProfile
 from src.services.vision_adapter import get_vision_service
 
 logger = logging.getLogger(__name__)
@@ -60,6 +62,43 @@ class TaskManager:
         await db.commit()
         await db.refresh(talisman)
         return talisman
+
+    @staticmethod
+    async def save_roi_profile(db: AsyncSession, profile: ROIProfile) -> ROIProfileModel:
+        model = ROIProfileModel(
+            name=profile.name,
+            resolution_w=profile.resolution["width"],
+            resolution_h=profile.resolution["height"],
+            parent_window=profile.parent_window.model_dump(),
+            rarity=profile.rarity.model_dump(),
+            slots=[s.model_dump() for s in profile.slots],
+            skills=[s.model_dump() for s in profile.skills],
+            normalization=profile.normalization.model_dump() if profile.normalization else None
+        )
+        db.add(model)
+        await db.commit()
+        await db.refresh(model)
+        return model
+
+    @staticmethod
+    async def get_all_roi_profiles(db: AsyncSession) -> List[ROIProfileModel]:
+        result = await db.execute(select(ROIProfileModel).order_by(ROIProfileModel.created_at.desc()))
+        return result.scalars().all()
+
+    @staticmethod
+    async def get_default_roi_profiles() -> List[dict]:
+        profiles_dir = Path("src/data/roi_profiles")
+        if not profiles_dir.exists():
+            return []
+        
+        profiles = []
+        for p_file in profiles_dir.glob("*.json"):
+            try:
+                with open(p_file, "r", encoding="utf-8") as f:
+                    profiles.append(json.load(f))
+            except Exception as e:
+                logger.warning(f"Failed to load default profile {p_file}: {e}")
+        return profiles
 
 async def run_analysis_task(job_id: str, video_path: str):
     """

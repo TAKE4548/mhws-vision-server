@@ -46,3 +46,45 @@ class CommonResponse(BaseModel, Generic[T]):
     status: str = "success"
     data: Optional[T] = None
     message: Optional[str] = None
+
+# --- ROI Calibration Schemas ---
+
+class Rect(BaseModel):
+    x: int
+    y: int
+    w: int
+    h: int
+
+class RelativeRect(BaseModel):
+    x_rel: int
+    y_rel: int
+    w: int
+    h: int
+
+class Point(BaseModel):
+    x_rel: int
+    y_rel: int
+
+class SlotROI(BaseModel):
+    id: int
+    icon: RelativeRect
+    level: RelativeRect
+
+class SkillROI(BaseModel):
+    id: int
+    name: RelativeRect
+    level: RelativeRect
+
+class NormalizationPoints(BaseModel):
+    bg_point: Point
+    frame_point: Point
+
+class ROIProfile(BaseModel):
+    profile_id: Optional[str] = None
+    name: str
+    resolution: dict # {"width": int, "height": int}
+    parent_window: Rect
+    rarity: RelativeRect
+    slots: List[SlotROI]
+    skills: List[SkillROI]
+    normalization: Optional[NormalizationPoints] = None

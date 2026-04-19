@@ -8,14 +8,17 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-013: ROIキャリブレーションAPIシーケンスと実装の整合・連携
 - **Type**: bug
-- **Status**: ready
+- **Status**: done (2026-04-19)
 - **Priority**: P0 / Critical
-- **Surface**: `src/api/v1/endpoints/config.py` (or ROI API endpoints)
+- **Progress Log**:
+  - [x] Step 8: Walkthrough & Closure (2026-04-19) - REQ-013 completed
+- **Surface**: `src/api/v1/endpoints/config.py`, `src/api/v1/endpoints/vision.py`
 - **Root Cause**: Interaction Design - 既存のシステム設計が粗末でE2Eエラーが多発し、メインの解析ワークフローを動かす前提となるROI設定シーケンスが正常に機能していない。
 - **Requirement**: `01_roi_setup.md` および `01_roi_setup_api.md` で再定義されたイベントワークフロー・APIシーケンスに沿って、バックエンドの実装（API、状態管理）を修正・整合させる。
 - **Acceptance criteria**:
   - `01_roi_setup_api.md` で定義されたAPIリクエスト/レスポンス仕様にバックエンドが完全に準拠すること。
   - ROI設定フローがE2Eテストでエラーなく完走し、後続のメイン解析ワークフローへ正常に繋がること。
+- **Completed At**: 2026-04-19
 - **Design doc**: `docs/system/user_workflows/01_roi_setup.md`, `docs/system/sequences/01_roi_setup_api.md`
 
 ### REQ-014: メイン解析APIシーケンス（SSE・非同期）と実装の整合・連携

@@ -38,6 +38,20 @@ class TalismanModel(Base):
     validation_status: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
+class ROIProfileModel(Base):
+    __tablename__ = "roi_profiles"
+    
+    profile_id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    name: Mapped[str] = mapped_column(String)
+    resolution_w: Mapped[int] = mapped_column(Integer)
+    resolution_h: Mapped[int] = mapped_column(Integer)
+    parent_window: Mapped[dict] = mapped_column(JSON)
+    rarity: Mapped[dict] = mapped_column(JSON)
+    slots: Mapped[list] = mapped_column(JSON)
+    skills: Mapped[list] = mapped_column(JSON)
+    normalization: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

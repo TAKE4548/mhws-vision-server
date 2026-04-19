@@ -49,10 +49,11 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 
 ### REQ-016: PaddleOCR 実行環境の安定化（Windows/oneDNN対応）
 - **Type**: maintenance
-- **Status**: ready
+- **Status**: done (2026-04-19)
 - **Priority**: P1 / High
 - **Surface**: `src/vision/ocr_provider.py`, `src/api/main.py`, `requirements.txt`
 - **Root Cause**: Environment/Library Compatibility - PaddleOCR 3.x (PaddleX) が Windows 環境で oneDNN 使用時に内部エラーを吐く問題があり、実動画での解析が不安定。2.x系へのダウングレード、あるいは Linux (Docker) 環境への完全移行を検討・実施する。
+- **Completed At**: 2026-04-19
 
 ### REQ-007: ROIプレビューAPIの実装
 - **Type**: enhancement

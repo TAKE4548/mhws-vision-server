@@ -1,6 +1,7 @@
 import os
 # Set environment variables before any paddle-related imports
 os.environ["PADDLE_DISABLE_ONEDNN"] = "1"
+os.environ["FLAGS_use_mkldnn"] = "0"
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
 

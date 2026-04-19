@@ -8,6 +8,7 @@ This file tracks the active progress of `/dev` or `/bug` sessions.
 - **Started At**: none
 
 ## Progress Log
+- [x] Step 8: Walkthrough & Closure (2026-04-19) - REQ-016 completed
 - [x] Step 8: Walkthrough & Closure (2026-04-19) - REQ-014 completed
 - [x] Step 8: Walkthrough & Closure (2026-04-19) - REQ-013 completed
 - [x] Step 8: Walkthrough & Closure (2026-04-18) - REQ-008 completed

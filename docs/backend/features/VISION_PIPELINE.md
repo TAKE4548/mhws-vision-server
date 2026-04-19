@@ -35,7 +35,18 @@ graph TD
 
 ### OCR エンジン (PaddleOCR)
 - スキル名およびスキルのレベルを認識するために使用します。
-- 日本語フォントに最適化されたモデルを使用し、信頼度スコア（Confidence）を出力します。
+- **バージョン**: [安定版 2.7.3](file:///c:/Users/audih/ws/hogehoge/mhws-vision-server/requirements.txt) を使用。
+- **最適化**: 日本語フォントに最適化されたモデルを使用し、信頼度スコア（Confidence）を出力します。
+
+### 3. [Important] 実行環境の安定性 (Windows/CPU)
+Windows の CPU 環境における安定性を確保するため、以下の設定が必須となっています。
+
+- **oneDNN (MKLDNN) の無効化**:
+    - `PaddleOCR` 初期化時に `enable_mkldnn=False` を指定。
+    - 環境変数 `FLAGS_use_mkldnn=0` および `PADDLE_DISABLE_ONEDNN=1` を設定。
+    - これにより、Windows CPU 実行時の PIR インタープリタに関連する内部エラーを回避しています。
+- **NumPy バージョン固定**:
+    - `numpy==1.26.4` を使用。NumPy 2.x は PaddlePaddle 2.x と互換性がないため、アップデートは禁止されています。
 
 ### パターンマッチング (OpenCV)
 - スロット数、スロットレベル、およびレア度（アイコンの色）の特定に使用します。

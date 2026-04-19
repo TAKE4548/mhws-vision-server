@@ -8,6 +8,7 @@
 本フローでは、非同期タスクの実行とポーリングによる進捗監視の整合性を確認します。
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 sequenceDiagram
     participant FE as Vision Client
     participant BE as Vision Server (API)

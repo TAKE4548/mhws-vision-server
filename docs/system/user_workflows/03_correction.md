@@ -8,6 +8,7 @@
 ユーザーは、システムの「不完全さ（OCRの誤認）」を補完するために、最小限の工数でデータの正確性を担保します。
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 sequenceDiagram
     actor User as ユーザー
     participant UI as フロントエンド (UI)

@@ -8,6 +8,7 @@
 解析処理は重いため、HTTPリクエスト内で完結させず、非同期タスクとして実行します。
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 sequenceDiagram
     participant FE as Frontend
     participant API as FastAPI (Main)

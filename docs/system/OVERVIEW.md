@@ -14,6 +14,7 @@ MHWs Talisman Vision は、モンスターハンターワイルズ（MHWS）の�
 - **mhws-vision-server (Backend)**: 本リポジトリ。解析ジョブの管理、動画解析エンジン（OpenCV/PaddleOCR）、データの永続化を担当。
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 graph LR
     User([User]) <--> Client[Vision Client / Vite]
     Client <--> API[Vision Server / FastAPI]

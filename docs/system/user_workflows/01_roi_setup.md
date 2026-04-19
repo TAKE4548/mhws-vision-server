@@ -8,6 +8,7 @@
 ユーザーは、録画した動画が正しくパースされるように、UI上で視覚的にガイドを確認しながら設定を行います。
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 sequenceDiagram
     actor User as ユーザー
     participant UI as フロントエンド (UI)

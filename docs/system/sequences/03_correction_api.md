@@ -8,6 +8,7 @@
 本フローでは、データの一覧取得とパッチ更新の整合性を確認します。
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 sequenceDiagram
     participant FE as Vision Client
     participant BE as Vision Server (FastAPI)

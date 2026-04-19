@@ -8,6 +8,7 @@
 ユーザーは、長時間かかる解析処理の「待ち時間」をストレスなく過ごせるよう、適切なフィードバックを受け取ります。
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 sequenceDiagram
     actor User as ユーザー
     participant UI as フロントエンド (UI)

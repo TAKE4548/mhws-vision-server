@@ -8,6 +8,7 @@
 `src/vision/` に実装された推論エンジンは、以下のパイプラインを通じて画像データをパースします。
 
 ```mermaid
+%%{init: {'theme': 'neutral'}}%%
 graph TD
     Frame[Input Frame / WebP] --> Pre[Preprocessing]
     Pre --> ROI[ROI Selection]

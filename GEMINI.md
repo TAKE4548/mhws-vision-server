@@ -14,3 +14,8 @@
 ## Special Skills
 - **backend-conventions**: Mandatory for all backend engineering tasks.
 - **task-interface-audit**: Mandatory for architectural reviews.
+
+## AIDLC Guardrails (Operational)
+1. **Context Isolation**: This is a backend-only repository. Ensure non-backend code (frontend logic) is never mixed or edited here. API Contract (`API_CONTRACT.md`) is the SSoT for cross-repo communication.
+2. **Auto-Audit**: At the end of every turn, the agent MUST self-verify that the implemented code does not violate any [Forbidden/MUST] constraints defined in this constitution or specific skill files.
+3. **Async Responsibility**: Heavy vision processing MUST NOT block the main event loop. Failure to use async/await or BackgroundTasks for OCR is a critical violation.

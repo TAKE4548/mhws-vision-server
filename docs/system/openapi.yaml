@@ -1,0 +1,262 @@
+openapi: 3.1.0
+info:
+  title: MHWs Talisman Vision API
+  description: Backend API and Vision inference engine for MHWs Talisman Vision Module.
+  version: 0.1.0
+servers:
+  - url: /api/v1
+    description: v1 API root
+
+paths:
+  /analyze/video:
+    post:
+      tags: [analyze]
+      summary: Upload video for analysis
+      operationId: create_analysis_job
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                video:
+                  type: string
+                  format: binary
+              required: [video]
+      responses:
+        '202':
+          description: Job created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisJobCommonResponse'
+        '422':
+          description: Validation Error
+
+  /analyze/status/{job_id}:
+    get:
+      tags: [analyze]
+      summary: Get analysis job status
+      operationId: get_job_status
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisJobCommonResponse'
+        '404':
+          description: Job not found
+
+  /vision/preview:
+    get:
+      tags: [vision]
+      summary: Get ROI preview image
+      operationId: get_roi_preview
+      parameters:
+        - name: job_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: x
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: y
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: w
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: h
+          in: query
+          required: true
+          schema:
+            type: integer
+        - name: timestamp_ms
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Success (Image binary)
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Job not found
+
+  /talismans:
+    get:
+      tags: [talismans]
+      summary: List all analyzed talismans
+      operationId: list_talismans
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TalismanListCommonResponse'
+
+  /talismans/{capture_id}:
+    patch:
+      tags: [talismans]
+      summary: Update talisman manually
+      operationId: update_talisman
+      parameters:
+        - name: capture_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TalismanUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TalismanCommonResponse'
+        '404':
+          description: Talisman not found
+
+components:
+  schemas:
+    ValidationStatus:
+      type: string
+      enum: [valid, needs_selection, error]
+    
+    AnalysisJobStatus:
+      type: string
+      enum: [pending, processing, completed, failed]
+
+    SkillInfo:
+      type: object
+      properties:
+        name:
+          type: string
+        level:
+          type: integer
+        confidence:
+          type: number
+          format: float
+          default: 1.0
+      required: [name, level]
+
+    AnalysisJobResponse:
+      type: object
+      properties:
+        job_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/AnalysisJobStatus'
+        progress:
+          type: number
+          format: float
+          default: 0.0
+        message:
+          type: string
+          nullable: true
+      required: [job_id, status]
+
+    TalismanOut:
+      type: object
+      properties:
+        capture_id:
+          type: string
+        rarity:
+          type: integer
+        slots:
+          type: array
+          items:
+            type: integer
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillInfo'
+        confidence:
+          type: number
+          format: float
+          minimum: 0.0
+          maximum: 1.0
+        validation_status:
+          $ref: '#/components/schemas/ValidationStatus'
+      required: [capture_id, rarity, slots, skills, confidence, validation_status]
+
+    TalismanUpdate:
+      type: object
+      properties:
+        rarity:
+          type: integer
+        slots:
+          type: array
+          items:
+            type: integer
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillInfo'
+        validation_status:
+          $ref: '#/components/schemas/ValidationStatus'
+
+    AnalysisJobCommonResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          default: success
+        data:
+          $ref: '#/components/schemas/AnalysisJobResponse'
+        message:
+          type: string
+          nullable: true
+      required: [status]
+
+    TalismanCommonResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          default: success
+        data:
+          $ref: '#/components/schemas/TalismanOut'
+        message:
+          type: string
+          nullable: true
+      required: [status]
+
+    TalismanListCommonResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          default: success
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TalismanOut'
+        message:
+          type: string
+          nullable: true
+      required: [status]

@@ -44,6 +44,7 @@ logs/
 data/
 outputs/
 temp/
+scratch/
 
 # OS specific
 .DS_Store

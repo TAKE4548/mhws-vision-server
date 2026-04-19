@@ -21,6 +21,7 @@ class JobModel(Base):
     status: Mapped[str] = mapped_column(String, default="pending")
     progress: Mapped[float] = mapped_column(Float, default=0.0)
     message: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    result_json: Mapped[Optional[str]] = mapped_column(String, nullable=True) # Result storage
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

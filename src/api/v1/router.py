@@ -2,6 +2,6 @@ from fastapi import APIRouter
 from src.api.v1.endpoints import analyze, talismans, vision
 
 api_router = APIRouter()
-api_router.include_router(analyze.router, tags=["analyze"])
+api_router.include_router(analyze.router, prefix="/analyze", tags=["analyze"])
 api_router.include_router(talismans.router, tags=["talismans"])
 api_router.include_router(vision.router, prefix="/vision", tags=["vision"])

@@ -5,6 +5,7 @@ from src.db.database import init_db
 from src.services.vision_adapter import get_vision_service
 from src.core.config import settings
 import logging
+from pathlib import Path
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -43,6 +44,7 @@ async def root():
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}
+
 
 # Include API routes
 app.include_router(api_router, prefix=settings.API_V1_STR)

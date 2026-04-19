@@ -118,12 +118,15 @@ async def run_analysis_task(job_id: str, video_path: str):
                     db.add(new_talisman)
                     found_talismans += 1
                     
-                    # Update progress
+                    # Update progress and store latest result in JobModel
                     progress = 10.0 + (90.0 * (frames_processed / total_frames))
                     await db.execute(
                         update(JobModel)
                         .where(JobModel.job_id == job_id)
-                        .values(progress=min(progress, 99.0))
+                        .values(
+                            progress=min(progress, 99.0),
+                            result_json=talisman.model_dump_json()
+                        )
                     )
                     await db.commit()
 

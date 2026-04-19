@@ -36,10 +36,15 @@ class VisionService:
         Uses a semaphore to prevent resource exhaustion.
         """
         async with self._semaphore:
-            # InferenceEngine.pipeline.process is a synchronous call
-            # We run it in a thread to avoid blocking the event loop
+            # InferenceEngine.pipeline.process requires (frame, config)
+            config = settings.load_vision_config()
             loop = asyncio.get_event_loop()
-            result_dict = await loop.run_in_executor(None, self._engine.pipeline.process, frame)
+            result_dict = await loop.run_in_executor(
+                None, 
+                self._engine.pipeline.process, 
+                frame, 
+                config
+            )
             
             return self._map_to_talisman_out(result_dict)
 

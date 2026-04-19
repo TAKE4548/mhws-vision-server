@@ -130,8 +130,27 @@ class SkillExtractor(BaseExtractor):
         if crop.size == 0: return "", 0.0
         ocr_res = self.ocr_provider.ocr_name(crop)
         if ocr_res and ocr_res[0]:
-            name_text = " ".join([line[1][0] for line in ocr_res[0]])
-            name_conf = np.mean([line[1][1] for line in ocr_res[0]])
+            texts = []
+            confs = []
+            for line in ocr_res[0]:
+                if len(line) > 1:
+                    # Case: [box, (text, conf)]
+                    if isinstance(line[1], (list, tuple)) and len(line[1]) > 0:
+                        texts.append(str(line[1][0]))
+                        if len(line[1]) > 1:
+                            confs.append(float(line[1][1]))
+                        else:
+                            confs.append(0.8)
+                    # Case: [box, text, conf] (some versions)
+                    elif isinstance(line[1], str):
+                        texts.append(line[1])
+                        if len(line) > 2:
+                            confs.append(float(line[2]))
+                        else:
+                            confs.append(0.8)
+            
+            name_text = " ".join(texts)
+            name_conf = np.mean(confs) if confs else 0.0
             return name_text, name_conf
         return "", 0.0
 
@@ -140,8 +159,25 @@ class SkillExtractor(BaseExtractor):
         processed = ImageProcessor.preprocess_for_ocr(crop)
         ocr_res = self.ocr_provider.ocr_lv(processed)
         if ocr_res and ocr_res[0]:
-            lv_text = " ".join([line[1][0] for line in ocr_res[0]])
-            lv_conf = np.mean([line[1][1] for line in ocr_res[0]])
+            texts = []
+            confs = []
+            for line in ocr_res[0]:
+                if len(line) > 1:
+                    if isinstance(line[1], (list, tuple)) and len(line[1]) > 0:
+                        texts.append(str(line[1][0]))
+                        if len(line[1]) > 1:
+                            confs.append(float(line[1][1]))
+                        else:
+                            confs.append(0.8)
+                    elif isinstance(line[1], str):
+                        texts.append(line[1])
+                        if len(line) > 2:
+                            confs.append(float(line[2]))
+                        else:
+                            confs.append(0.8)
+            
+            lv_text = " ".join(texts)
+            lv_conf = np.mean(confs) if confs else 0.0
             return lv_text, lv_conf
         return "", 0.0
 

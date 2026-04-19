@@ -38,6 +38,11 @@ class RarityExtractor(BaseExtractor):
                 m = re.search(r'RARE\s*(\d)', rarity_text, re.IGNORECASE)
                 if m:
                     result["value"] = int(m.group(1))
-                    result["confidence"] = float(ocr_res[0][0][1][1])
+                    # Safely get confidence from [[box, (text, conf)], ...] or [[box, text, conf], ...]
+                    line = ocr_res[0][0]
+                    if len(line) > 1 and isinstance(line[1], (list, tuple)) and len(line[1]) > 1:
+                        result["confidence"] = float(line[1][1])
+                    else:
+                        result["confidence"] = 0.8 # Fallback
         
         return result

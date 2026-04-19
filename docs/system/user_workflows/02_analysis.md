@@ -23,12 +23,12 @@ sequenceDiagram
     
     Note over Sys,UI: -- ジョブ進行中 --
     
-    Sys-->>+UI: [Event: capture_extracted] キャプチャ検知!
+    Sys-->>UI: [Event: capture_extracted] キャプチャ検知!
     UI->>User: 一覧に「空の護石カード（読取中）」を追加表示
     
     Sys-->>UI: [Event: progress] 進捗更新 (10%...)
     
-    Sys-->>-UI: [Event: talisman_analyzed] スキル解析完了!
+    Sys-->>UI: [Event: talisman_analyzed] スキル解析完了!
     UI->>User: カードに結果を表示。クリックで手動補正が可能に
     
     Note over User,Sys: ※全体ジョブの完了を待たずに即座に編集可能

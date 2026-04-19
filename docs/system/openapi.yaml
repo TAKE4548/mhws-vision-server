@@ -87,6 +87,54 @@ paths:
         '404':
           description: Job not found
 
+  /analyze/events/{job_id}:
+    get:
+      tags: [analyze]
+      summary: Stream Server-Sent Events for job status and talisman extraction
+      operationId: stream_job_events
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: SSE text/event-stream connection. The data field will contain JSON representing the specific event type.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: "Event types: queued, progress, capture_extracted, talisman_analyzed, analysis_error, job_failed, job_cancelled, job_completed."
+        '404':
+          description: Job not found
+
+  /analyze/cancel/{job_id}:
+    post:
+      tags: [analyze]
+      summary: Cancel a pending or processing job
+      operationId: cancel_analysis
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cancellation accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, default: success }
+                  message: { type: string, default: Job cancellation requested }
+        '404':
+          description: Job not found
+        '409':
+          description: Job cannot be cancelled (e.g., already completed)
+
   /vision/preview:
     get:
       tags: [vision]
@@ -284,7 +332,7 @@ components:
     
     AnalysisJobStatus:
       type: string
-      enum: [pending, processing, completed, failed]
+      enum: [pending, processing, completed, failed, cancelled]
 
     SkillInfo:
       type: object
@@ -338,6 +386,21 @@ components:
         validation_status:
           $ref: '#/components/schemas/ValidationStatus'
       required: [capture_id, rarity, slots, skills, confidence, validation_status]
+
+    # SSE Event Models
+    CaptureExtractedEventData:
+      type: object
+      properties:
+        capture_id: { type: string }
+        timestamp_ms: { type: integer }
+      required: [capture_id, timestamp_ms]
+      
+    AnalysisErrorEventData:
+      type: object
+      properties:
+        capture_id: { type: string }
+        message: { type: string }
+      required: [capture_id, message]
 
     TalismanUpdate:
       type: object

@@ -13,13 +13,26 @@ class SkillInfo(BaseModel):
     name: str
     level: int
     confidence: float = 1.0
+    crop_b64: Optional[str] = None
+    lv_crop_b64: Optional[str] = None
+
+class ConfidenceValueInt(BaseModel):
+    value: int
+    confidence: float = 1.0
+
+class ConfidenceValueListInt(BaseModel):
+    value: List[int]
+    confidence: float = 1.0
 
 class TalismanBase(BaseModel):
-    rarity: int
-    slots: List[int]
+    rarity: ConfidenceValueInt
+    slots: ConfidenceValueListInt
     skills: List[SkillInfo]
+    slots_crop_b64: Optional[str] = None
+    image_url: Optional[str] = None
     confidence: float = Field(ge=0.0, le=1.0)
     validation_status: ValidationStatus
+
 
 class TalismanOut(TalismanBase):
     capture_id: str

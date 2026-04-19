@@ -36,8 +36,12 @@ class TaskManager:
         return result.scalar_one_or_none()
 
     @staticmethod
-    async def get_all_talismans(db: AsyncSession) -> List[TalismanModel]:
-        result = await db.execute(select(TalismanModel).order_by(TalismanModel.created_at.desc()))
+    async def get_all_talismans(db: AsyncSession, job_id: Optional[str] = None) -> List[TalismanModel]:
+        query = select(TalismanModel).order_by(TalismanModel.created_at.desc())
+        if job_id:
+            query = query.where(TalismanModel.job_id == job_id)
+        result = await db.execute(query)
+
         return result.scalars().all()
 
     @staticmethod
@@ -134,72 +138,71 @@ async def run_analysis_task(job_id: str, video_path: str, profile_id: Optional[s
                     # TODO: Pass this profile to vision.analyze_frame if the engine supports it
             
             cap = cv2.VideoCapture(video_path)
-            if not cap.isOpened():
-                raise Exception(f"Failed to open video: {video_path}")
-            
-            total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-            frames_processed = 0
-            found_talismans = 0
-            
-            # Extract every N frames to simulate finding items
-            skip_n = 300 
-            
-            while True:
-                # 1. CHECK FOR CANCELLATION
-                # We need to refresh the job from DB to check status
-                refresh_res = await db.execute(select(JobModel).where(JobModel.job_id == job_id))
-                current_job = refresh_res.scalar_one_or_none()
-                if current_job and current_job.status == AnalysisJobStatus.CANCELLED.value:
-                    logger.info(f"Job {job_id} was cancelled. Stopping task.")
-                    await event_manager.publish(job_id, "job_cancelled", {"job_id": job_id, "message": "Analysis cancelled by user"})
-                    break
-
-                ret, frame = cap.read()
-                if not ret:
-                    break
+            try:
+                if not cap.isOpened():
+                    raise Exception(f"Failed to open video: {video_path}")
                 
-                frames_processed += 1
-                if frames_processed % skip_n == 0:
-                    # 2. EMIT EVENT: capture_extracted
-                    temp_capture_id = f"{job_id}_{found_talismans}"
-                    await event_manager.publish(job_id, "capture_extracted", {"capture_id": temp_capture_id})
+                total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+                frames_processed = 0
+                found_talismans = 0
+                
+                # Extract every N frames to simulate finding items
+                skip_n = 300 
+                
+                while True:
+                    # 1. CHECK FOR CANCELLATION
+                    # We need to refresh the job from DB to check status
+                    refresh_res = await db.execute(select(JobModel).where(JobModel.job_id == job_id))
+                    current_job = refresh_res.scalar_one_or_none()
+                    if current_job and current_job.status == AnalysisJobStatus.CANCELLED.value:
+                        logger.info(f"Job {job_id} was cancelled. Stopping task.")
+                        await event_manager.publish(job_id, "job_cancelled", {"job_id": job_id, "message": "Analysis cancelled by user"})
+                        break
 
-                    # Analyze frame
-                    talisman: TalismanOut = await vision.analyze_frame(frame)
+                    ret, frame = cap.read()
+                    if not ret:
+                        break
                     
-                    # 3. SAVE TO DB
-                    new_talisman = TalismanModel(
-                        capture_id=temp_capture_id,
-                        job_id=job_id,
-                        rarity=talisman.rarity,
-                        slots=talisman.slots,
-                        skills=[s.model_dump() for s in talisman.skills],
-                        confidence=talisman.confidence,
-                        validation_status=talisman.validation_status.value
-                    )
-                    db.add(new_talisman)
-                    found_talismans += 1
-                    
-                    # 4. EMIT EVENT: talisman_analyzed
-                    await event_manager.publish(job_id, "talisman_analyzed", {
-                        "capture_id": temp_capture_id,
-                        "data": talisman.model_dump()
-                    })
-                    
-                    # 5. UPDATE PROGRESS & EMIT EVENT
-                    progress = min((frames_processed / total_frames) * 100.0, 99.0)
-                    await db.execute(
-                        update(JobModel)
-                        .where(JobModel.job_id == job_id)
-                        .values(
-                            progress=progress,
-                            result_json=talisman.model_dump_json() if found_talismans == 1 else JobModel.result_json
+                    frames_processed += 1
+                    if frames_processed % skip_n == 0:
+                        # 2. EMIT EVENT: capture_extracted
+                        temp_capture_id = f"{job_id}_{found_talismans}"
+                        await event_manager.publish(job_id, "capture_extracted", {"capture_id": temp_capture_id})
+
+                        # Run vision analysis on the frame
+                        talisman = await vision.analyze_frame(frame, capture_id=temp_capture_id)
+                        
+                        # 3. SAVE TO DB
+                        new_talisman = TalismanModel(
+                            capture_id=temp_capture_id,
+                            job_id=job_id,
+                            rarity=talisman.rarity.value,
+                            slots=talisman.slots.value,
+                            skills=[s.model_dump() for s in talisman.skills],
+                            slots_crop_b64=talisman.slots_crop_b64,
+                            confidence=talisman.confidence,
+                            validation_status=talisman.validation_status.value
                         )
-                    )
-                    await db.commit()
-                    await event_manager.publish(job_id, "progress", {"progress": progress})
-
-            cap.release()
+                        db.add(new_talisman)
+                        found_talismans += 1
+                        
+                        # 4. EMIT EVENT: talisman_analyzed
+                        await event_manager.publish(job_id, "talisman_analyzed", talisman.model_dump())
+                        
+                        # 5. UPDATE PROGRESS & EMIT EVENT
+                        progress = min((frames_processed / total_frames) * 100.0, 99.0)
+                        await db.execute(
+                            update(JobModel)
+                            .where(JobModel.job_id == job_id)
+                            .values(
+                                progress=progress,
+                                result_json=talisman.model_dump_json() if found_talismans == 1 else JobModel.result_json
+                            )
+                        )
+                        await db.commit()
+                        await event_manager.publish(job_id, "progress", {"progress": progress})
+            finally:
+                cap.release()
 
             # Finalize job if not cancelled
             refresh_res = await db.execute(select(JobModel).where(JobModel.job_id == job_id))

@@ -35,6 +35,7 @@ class TalismanModel(Base):
     rarity: Mapped[int] = mapped_column(Integer)
     slots: Mapped[list] = mapped_column(JSON) # e.g. [3, 2, 1]
     skills: Mapped[list] = mapped_column(JSON) # e.g. [{"name": "Attack", "level": 3}, ...]
+    slots_crop_b64: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     confidence: Mapped[float] = mapped_column(Float)
     validation_status: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

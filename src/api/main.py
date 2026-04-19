@@ -7,6 +7,8 @@ os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
 from src.api.v1.router import api_router
 from src.db.database import init_db
 from src.services.vision_adapter import get_vision_service
@@ -55,3 +57,10 @@ async def health_check():
 
 # Include API routes
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+# Mount static assets for talisman crops
+# Frontend expects: /assets/crops/{capture_id}.webp
+crops_dir = Path("src/assets/crops")
+crops_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/assets/crops", StaticFiles(directory=str(crops_dir)), name="crops")
+

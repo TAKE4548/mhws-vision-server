@@ -7,10 +7,14 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, UploadFi
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
+from src.core.config import settings
 from src.core.schemas import AnalysisJobResponse, CommonResponse, AnalysisJobStatus, AnalysisStartRequest
 from src.db.database import get_db
 from src.services.task_queue import TaskManager, run_analysis_task
 from src.services.events import event_manager
+
+class DebugStartRequest(BaseModel):
+    path: str
 
 router = APIRouter()
 
@@ -126,3 +130,38 @@ async def get_job_status(job_id: str, db: AsyncSession = Depends(get_db)):
             message=job.message
         )
     )
+
+@router.post("/debug_start", response_model=CommonResponse[AnalysisJobResponse], status_code=202, include_in_schema=False)
+async def debug_start_local_analysis(
+    request: DebugStartRequest,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Start analysis directly from a local filesystem path (Development only).
+    """
+    if not settings.DEBUG:
+        raise HTTPException(status_code=404, detail="Endpoint disabled in production")
+
+    path_obj = Path(request.path).resolve()
+    debug_dir = (settings.BASE_DIR / "debug_outputs").resolve()
+
+    if not path_obj.exists():
+        raise HTTPException(status_code=404, detail=f"File not found: {request.path}")
+
+    # Path traversal check: verify resolved path is under debug_outputs
+    if not str(path_obj).startswith(str(debug_dir)):
+        raise HTTPException(status_code=400, detail="Security error: Path outside allowed debug directory")
+
+    # 1. Create Job with the provided path
+    job_id = await TaskManager.create_job(db, str(path_obj))
+    
+    # 2. Start analysis task immediately
+    background_tasks.add_task(run_analysis_task, job_id, str(path_obj), None, None, None)
+    
+    return CommonResponse(
+        data=AnalysisJobResponse(job_id=job_id, status=AnalysisJobStatus.PROCESSING),
+        message="Debug local analysis started successfully"
+    )
+
+

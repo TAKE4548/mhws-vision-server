@@ -413,9 +413,15 @@ components:
           minimum: 0.0
           maximum: 1.0
           description: Overall confidence score for the entire talisman.
+        image_url:
+          type: string
+          nullable: true
+          description: Absolute URL to the static WebP image of this talisman (e.g., http://127.0.0.1:8000/assets/crops/...).
+
         validation_status:
           $ref: '#/components/schemas/ValidationStatus'
       required: [capture_id, rarity, slots, skills, confidence, validation_status]
+
 
     ConfidenceValueInt:
       type: object

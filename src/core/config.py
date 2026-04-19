@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     # Server Settings
     PROJECT_NAME: str = "MHWs-Vision-Server"
     API_V1_STR: str = "/api/v1"
+    API_BASE_URL: str = "http://127.0.0.1:8000"
+
     
     # Paths
     BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent

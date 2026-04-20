@@ -5,8 +5,22 @@
 ---
 
 ## ユーザー体験フロー
-キャリブレーションは、認識精度が低下した場合や、録画環境（解像度・アスペクト比）が変更された際に行う詳細設定イベントです。
+キャプチャ画面の認識精度が低下した場合や、録画環境（解像度・アスペクト比）が変更された際に行う設定フローです。
 
+### 1. エントリーポイント（動線の分岐）
+キャリブレーション画面に入ると、まず以下の選択を行います。
+
+- **既存プロファイルの編集 / 修正**:
+    - リストから保存済みプロファイルを選択。
+    - **背景**: プロファイル保存時に記録された「参照画像（キャプチャ）」が表示される。
+- **新規プロファイルの作成**:
+    - 「新規作成」を選択。
+    - **背景**: ユーザーがベースにしたい動画をアップロードし、その1フレームをキャプチャとして取得し表示する。
+- **解析中の即時調整**:
+    - 解析ジョブ画面から直接遷移。
+    - **背景**: 現在解析中の動画のプレビュー画像がそのまま引き継がれる。
+
+### 2. キャリブレーション・シーケンス
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'lineColor': '#BBBBBB', 'signalColor': '#BBBBBB', 'signalTextColor': '#BBBBBB', 'labelBoxBkgColor': '#333333', 'labelBoxBorderColor': '#BBBBBB', 'labelTextColor': '#BBBBBB', 'loopTextColor': '#BBBBBB', 'noteBkgColor': '#FFF5AD', 'noteTextColor': '#333333', 'actorBkg': '#EEEEEE', 'actorTextColor': '#333333', 'actorBorder': '#666666' }}}%%
 sequenceDiagram
@@ -14,28 +28,35 @@ sequenceDiagram
     participant UI as フロントエンド (UI)
     participant Sys as システム (Backend)
 
-    Note over User,UI: 1. キャリブレーションの開始
+    Note over User,UI: 1. プロファイル一覧の表示
     User->>UI: 「ROIキャリブレーション」を開始
-    UI->>User: サンプル画像を表示（前回の動画の静止画など）
+    UI->>Sys: プロファイル一覧を取得
+    Sys-->>UI: 一覧を返却
 
-    Note over User,UI: 2. 親ROI (Parent) の調整
-    User->>UI: 護石情報全体のウィンドウ範囲をドラッグで指定
-    UI->>User: 窓枠が確定され、拡大プレビューを表示
-
-    Note over User,UI: 3. 子ROI (Children) の一括/個別調整
-    loop 各項目の微調整 (Rarity, Slots, Skills)
-        User->>UI: 各認識項目（レア度、スキル名等）の枠を調整
-        UI->>User: 親ROI内での相対的な位置関係を可視化
+    Note over User,UI: 2. コンテキスト（背景画像）の確定
+    alt [既存プロファイルの修正]
+        User->>UI: プロファイルを選択
+        Note right of UI: 保存済みの参照画像を背景に表示
+    else [新規プロファイルの作成]
+        User->>UI: 動画をアップロードし秒数を指定
+        UI->>Sys: ファイルと秒数を送信 (prepare)
+        Sys-->>UI: 抽出された背景画像URLとIDを返却
+    else [解析中の即時修正]
+        Note right of UI: 解析中の動画プレビューを背景として継続利用
     end
 
-    Note over User,UI: 4. スロット正規化ポイントの調整
-    User->>UI: スロット1枠目の詳細拡大表示
-    User->>UI: 背景色(BG)と枠色(Frame)の基準点をピッカーで指定
+    Note over User,UI: 3. 詳細キャリブレーション
+    loop 各ROIの調整 (Parent, Rarity, Slots, Skills)
+        User->>UI: 枠を指定・微調整
+        UI->>Sys: 拡大プレビューをリクエスト
+        Sys-->>UI: 切り出し画像を返却
+    end
 
-    Note over User,UI: 5. 適用と保存
-    User->>UI: 「この設定をプロファイルとして保存」をクリック
-    UI->>Sys: 階層型構成データ (ROI Profile) を送信 (POST)
-    Sys-->>UI: 保存完了、解析へ反映
+    Note over User,UI: 4. 保存と参照画像の確定
+    User->>UI: 「保存」をクリック
+    UI->>Sys: プロファイル構成 + (必要に応じ)背景画像生成情報を送信
+    Sys->>Sys: 画像を永続化し、プロファイルを保存/更新
+    Sys-->>UI: 完了
 ```
 
 ## 各ステップの詳細説明

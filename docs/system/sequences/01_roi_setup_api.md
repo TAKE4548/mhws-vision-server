@@ -14,33 +14,35 @@ sequenceDiagram
     participant BE as Vision Server (FastAPI)
     participant VS as Vision Engine (CV)
 
-    Note over FE,BE: 1. サンプルフレームの取得 (既存Jobまたは基準静止画)
-    alt job_id がある場合
-        FE->>BE: GET /api/v1/vision/preview?job_id=uuid...
-    else job_id がない場合 (初期セットアップ)
-        FE->>BE: GET /api/v1/vision/preview (job_id省略)
-        Note right of BE: サーバー内のデフォルトサンプルを使用
+    Note over FE,BE: 1. エントリー（プロファイル一覧からの選択）
+    FE->>BE: GET /api/v1/config/roi/profiles
+    BE-->>FE: プロファイル一覧
+
+    Note over FE,BE: 2. コンテキスト識別子の確定
+    alt [Path A] 既存修正
+        Note left of FE: 保存済み profile_id を使用
+    else [Path B] 新規動画
+        FE->>BE: POST /api/v1/vision/prepare (file, timestamp_ms)
+        BE->>BE: 一時的な job_id を発行
+        BE-->>FE: HTTP 201 (job_id, reference_image_url)
+    else [Path C] 解析から遷移
+        Note left of FE: すでに保持している job_id, timestamp_ms を使用
     end
-    BE-->>FE: image/webp (Base Frame)
 
-    Note over FE,BE: 2. 親ROI (Parent Window) のプレビューと確定
-    FE->>BE: GET /api/v1/vision/preview?job_id=...&x=100&y=100&w=500&h=800
-    BE-->>FE: image/webp (Cropped Window)
-    Note left of FE: FE側で親ROI座標を保持
-
-    Note over FE,BE: 3. 子ROI (Children) および 正規化ポイントの調整
-    loop 各要素のクロップ確認
-        FE->>BE: GET /api/v1/vision/preview?job_id=...&x=120&y=120&w=100&h=50 (相対座標を絶対座標に変換して送信)
-        BE-->>FE: image/webp (Item Crop)
+    Note over FE,BE: 3. ROI 調整 (プレビューループ)
+    loop 枠の位置調整
+        FE->>BE: GET /api/v1/vision/preview (job_id OR profile_id, timestamp_ms, x, y...)
+        BE->>VS: ソース（動画フレーム or 参照画像）を指定してクロップ
+        VS-->>BE: image/webp
+        BE-->>FE: プレビュー表示
     end
-    Note left of FE: FE側で RelativeRect 構造を動的に生成
 
-    Note over FE,BE: 4. キャリブレーション設定（プロファイル）の保存
-    FE->>BE: POST /api/v1/config/roi/profiles
-    Note right of FE: Body: { name: "standard", resolution: {...}, parent_window: {...}, rarity: {...}, slots: [...], skills: [...] }
-    BE->>BE: プロファイルをDBに永続化 (ROIConfig)
-    BE-->>FE: HTTP 201 Created
-    Note left of BE: Response: { data: { profile_id: "uuid-..." } }
+    Note over FE,BE: 4. 保存・永続化
+    FE->>BE: POST/PUT /api/v1/config/roi/profiles
+    Note right of FE: Body: { ..., job_id?: string, timestamp_ms?: number }
+    Note right of BE: job_id指定あり：抽出したフレームを reference_image として永続化
+    Note right of BE: job_id指定なし：既存の参照画像パスを維持
+    BE-->>FE: HTTP OK
 ```
 
 ## OpenAPI 仕様との整合性チェック

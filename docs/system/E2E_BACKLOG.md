@@ -40,3 +40,22 @@
 - **Integration**:
     - [ ] **Full-E2E**: 動画アップロード、進捗リアルタイム反映、結果一覧レンダリング、手動修正の同期、ROIプレビュー表示の完遂
 - **Related REQs**: REQ-005, REQ-006, REQ-011 (Migrated), REQ-015
+
+### [E2E-004] ROIプロファイルの高度な管理と維持 [Priority: HIGH]
+- **Status**: `[DRAFT]`
+- **Goal**: 一度作成したキャリブレーション結果を、異なる動画や環境で再利用・メンテナンス可能にする。
+- **Gates**:
+    - [x] **Backend**: プロファイルの上書き保存(PUT)、削除(DELETE) APIの実装
+    - [x] **Backend**: プロファイルへのメタデータ（説明、参照画像URL等）付与
+    - [ ] **Frontend**: プロファイル管理UI（名前変更・整理）の実装
+- **Related REQs**: REQ-013, Roadmap-Backend-1
+
+### [E2E-005] ROIキャリブレーションの精度自動検証と補助 [Priority: LOW]
+- **Status**: `[DRAFT]`
+- **Goal**: サーバー側の画像処理能力を活用し、手動設定のミスを未然に防ぐ。
+- **Gates**:
+    - [ ] **Backend**: 認識テスト(Dry-run) API：指定フレームに対してOCR結果を即時返却
+    - [ ] **Backend**: 基準色自動抽出 API：座標指定により背景・テキスト代表色を算出
+    - [ ] **Backend**: 解像度自動スケーリング：動画サイズに合わせた座標正規化ロジック
+    - [ ] **Frontend**: Dry-run結果のプレビュー表示、スポイト自動補完の連携
+- **Related REQs**: Roadmap-Backend-2, 3, 4

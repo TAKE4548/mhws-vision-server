@@ -145,9 +145,82 @@ def run_scenario_b():
         except Exception as e:
             print(f"SSE Error: {e}")
 
+def run_scenario_c():
+    print("=== Running Scenario C: ROI Profile Management Workflow ===")
+    
+    with httpx.Client(base_url=BASE_URL, timeout=30.0) as client:
+        # 1. List Profiles (Initial)
+        log_step(1, "List ROI Profiles")
+        list_res = client.get("/api/v1/config/roi/profiles")
+        assert_status(list_res, [200], "List Profiles")
+        print(f"Initial profile count: {len(list_res.json().get('data', []))}")
+
+        # 2. Prepare Calibration (Path B)
+        log_step(2, "Prepare Calibration via Video Upload")
+        if not os.path.exists(VIDEO_PATH):
+            print("Video not found. Please run generate_dummy_video.py first.")
+            sys.exit(1)
+            
+        with open(VIDEO_PATH, "rb") as f:
+            prep_res = client.post(
+                "/api/v1/vision/prepare", 
+                files={"file": ("sample.mp4", f, "video/mp4")},
+                data={"timestamp_ms": 100}
+            )
+        assert_status(prep_res, [200], "Prepare Calibration")
+        prep_data = prep_res.json()["data"]
+        temp_job_id = prep_data["job_id"]
+        ref_url = prep_data["reference_image_url"]
+        print(f"Temporary job_id: {temp_job_id}")
+        print(f"Reference Image URL: {ref_url}")
+
+        # 3. Save Profile
+        log_step(3, "Save New ROI Profile (with job_id/timestamp)")
+        profile_payload = {
+            "name": f"driver_test_{int(time.time())}",
+            "description": "Created by E2E Driver Scenario C",
+            "job_id": temp_job_id,
+            "timestamp_ms": 100,
+            "resolution": {"width": 1920, "height": 1080},
+            "parent_window": {"x": 100, "y": 100, "w": 500, "h": 500},
+            "rarity": {"x_rel": 10, "y_rel": 10, "w": 50, "h": 20},
+            "slots": [],
+            "skills": []
+        }
+        save_res = client.post("/api/v1/config/roi/profiles", json=profile_payload)
+        assert_status(save_res, [201], "Save Profile")
+        profile_id = save_res.json()["data"]["profile_id"]
+        print(f"Created profile_id: {profile_id}")
+
+        # 4. Update Profile (PUT)
+        log_step(4, "Update ROI Profile (PUT)")
+        profile_payload["description"] = "Updated by E2E Driver Scenario C"
+        profile_payload["normalization"] = {
+            "bg_point": {"x_rel": 5, "y_rel": 5},
+            "frame_point": {"x_rel": 10, "y_rel": 10}
+        }
+        update_res = client.put(f"/api/v1/config/roi/profiles/{profile_id}", json=profile_payload)
+        assert_status(update_res, [200], "Update Profile")
+        print(f"Updated description: {update_res.json()['data']['description']}")
+
+        # 5. Preview from Profile
+        log_step(5, "Preview from Saved Profile")
+        # GET /api/v1/vision/preview?profile_id={id}&x=10&y=10&w=100&h=100
+        preview_res = client.get(
+            "/api/v1/vision/preview", 
+            params={"profile_id": profile_id, "x": 10, "y": 10, "w": 100, "h": 100}
+        )
+        assert_status(preview_res, [200], "Preview from Profile")
+        print(f"Preview Response Content-Type: {preview_res.headers.get('content-type')}")
+
+        # 6. Delete Profile
+        log_step(6, "Delete ROI Profile")
+        del_res = client.delete(f"/api/v1/config/roi/profiles/{profile_id}")
+        assert_status(del_res, [204], "Delete Profile")
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scenario", choices=["a", "b", "full"], default="full", help="Scenario to run")
+    parser.add_argument("--scenario", choices=["a", "b", "c", "full"], default="full", help="Scenario to run")
     parser.add_argument("--video", default=VIDEO_PATH, help="Path to the video file for analysis")
     args = parser.parse_args()
     
@@ -161,4 +234,7 @@ if __name__ == "__main__":
     
     if args.scenario in ["b", "full"]:
         run_scenario_b()
+
+    if args.scenario in ["c", "full"]:
+        run_scenario_c()
 

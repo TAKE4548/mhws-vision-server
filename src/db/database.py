@@ -45,6 +45,8 @@ class ROIProfileModel(Base):
     
     profile_id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     name: Mapped[str] = mapped_column(String)
+    description: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    reference_image_path: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     resolution_w: Mapped[int] = mapped_column(Integer)
     resolution_h: Mapped[int] = mapped_column(Integer)
     parent_window: Mapped[dict] = mapped_column(JSON)
@@ -53,6 +55,7 @@ class ROIProfileModel(Base):
     skills: Mapped[list] = mapped_column(JSON)
     normalization: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 async def init_db():
     async with engine.begin() as conn:

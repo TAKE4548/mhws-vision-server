@@ -69,8 +69,10 @@ class TaskManager:
 
     @staticmethod
     async def save_roi_profile(db: AsyncSession, profile: ROIProfile) -> ROIProfileModel:
+        # Create model and save basic data
         model = ROIProfileModel(
             name=profile.name,
+            description=profile.description,
             resolution_w=profile.resolution["width"],
             resolution_h=profile.resolution["height"],
             parent_window=profile.parent_window.model_dump(),
@@ -79,10 +81,138 @@ class TaskManager:
             skills=[s.model_dump() for s in profile.skills],
             normalization=profile.normalization.model_dump() if profile.normalization else None
         )
+        
+        # Handle reference image capture if job_id is provided
+        if profile.job_id and profile.timestamp_ms is not None:
+             ref_path = await TaskManager._capture_reference_frame(db, profile.job_id, profile.timestamp_ms)
+             if ref_path:
+                 model.reference_image_path = ref_path
+
         db.add(model)
         await db.commit()
         await db.refresh(model)
         return model
+
+    @staticmethod
+    async def update_roi_profile(db: AsyncSession, profile_id: str, profile: ROIProfile) -> Optional[ROIProfileModel]:
+        result = await db.execute(select(ROIProfileModel).where(ROIProfileModel.profile_id == profile_id))
+        model = result.scalar_one_or_none()
+        if not model:
+            return None
+        
+        model.name = profile.name
+        model.description = profile.description
+        model.resolution_w = profile.resolution["width"]
+        model.resolution_h = profile.resolution["height"]
+        model.parent_window = profile.parent_window.model_dump()
+        model.rarity = profile.rarity.model_dump()
+        model.slots = [s.model_dump() for s in profile.slots]
+        model.skills = [s.model_dump() for s in profile.skills]
+        model.normalization = profile.normalization.model_dump() if profile.normalization else None
+        
+        # Update reference image if requested
+        if profile.job_id and profile.timestamp_ms is not None:
+             ref_path = await TaskManager._capture_reference_frame(db, profile.job_id, profile.timestamp_ms)
+             if ref_path:
+                 # Delete old one if exists? (Optional but good)
+                 model.reference_image_path = ref_path
+
+        await db.commit()
+        await db.refresh(model)
+        return model
+
+    @staticmethod
+    async def delete_roi_profile(db: AsyncSession, profile_id: str) -> bool:
+        result = await db.execute(select(ROIProfileModel).where(ROIProfileModel.profile_id == profile_id))
+        model = result.scalar_one_or_none()
+        if not model:
+            return False
+        
+        # Delete reference image file if exists
+        if model.reference_image_path:
+            p = Path(model.reference_image_path)
+            if p.exists():
+                try:
+                    p.unlink()
+                except:
+                    pass
+
+        db.delete(model)
+        await db.commit()
+        return True
+
+    @staticmethod
+    async def get_roi_profile_by_id(db: AsyncSession, profile_id: str) -> Optional[ROIProfileModel]:
+        result = await db.execute(select(ROIProfileModel).where(ROIProfileModel.profile_id == profile_id))
+        return result.scalar_one_or_none()
+
+    @staticmethod
+    async def _capture_reference_frame(db: AsyncSession, job_id: str, timestamp_ms: int) -> Optional[str]:
+        """Helper to capture a reference frame and save it permanently."""
+        job_res = await db.execute(select(JobModel).where(JobModel.job_id == job_id))
+        job = job_res.scalar_one_or_none()
+        if not job or not Path(job.video_path).exists():
+            return None
+        
+        cap = cv2.VideoCapture(job.video_path)
+        try:
+            cap.set(cv2.CAP_PROP_POS_MSEC, timestamp_ms)
+            ret, frame = cap.read()
+            if ret:
+                ref_dir = Path("assets/reference")
+                ref_dir.mkdir(parents=True, exist_ok=True)
+                filename = f"ref_{uuid.uuid4().hex}.webp"
+                target_path = ref_dir / filename
+                cv2.imwrite(str(target_path), frame, [cv2.IMWRITE_WEBP_QUALITY, 90])
+                return str(target_path)
+        finally:
+            cap.release()
+        return None
+
+    @staticmethod
+    async def prepare_calibration_sample(file_path: str, timestamp_ms: int = 0) -> dict:
+        """
+        Extract a sample frame from a video or image file for calibration.
+        Returns temporary reference image info.
+        """
+        cap = cv2.VideoCapture(file_path)
+        try:
+            if not cap.isOpened():
+                raise Exception("Failed to open file")
+            
+            # For image files, timestamp_ms is ignored
+            cap.set(cv2.CAP_PROP_POS_MSEC, timestamp_ms)
+            ret, frame = cap.read()
+            if not ret:
+                # Try reading the first frame if timestamp seek failed
+                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                ret, frame = cap.read()
+                
+            if not ret:
+                raise Exception("Failed to read frame")
+            
+            h, w = frame.shape[:2]
+            
+            # Create a temporary 'preparation' job of sorts, or just save a temp image
+            # Here we'll return a temp URL. We need a way to serve this for FE.
+            # Using 'assets/temp' for now.
+            temp_dir = Path("assets/temp")
+            temp_dir.mkdir(parents=True, exist_ok=True)
+            
+            temp_id = str(uuid.uuid4())
+            filename = f"pre_{temp_id}.webp"
+            save_path = temp_dir / filename
+            cv2.imwrite(str(save_path), frame, [cv2.IMWRITE_WEBP_QUALITY, 90])
+            
+            return {
+                "temp_id": temp_id,
+                "filename": filename,
+                "width": w,
+                "height": h,
+                "save_path": str(save_path)
+            }
+        finally:
+            cap.release()
 
     @staticmethod
     async def get_all_roi_profiles(db: AsyncSession) -> List[ROIProfileModel]:

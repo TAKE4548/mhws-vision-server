@@ -144,7 +144,13 @@ paths:
         - name: job_id
           in: query
           required: false
-          description: Video job ID. If not provided, a sample frame from src/data/sample.webp will be used for initial calibration.
+          description: Video job ID.
+          schema:
+            type: string
+        - name: profile_id
+          in: query
+          required: false
+          description: Existing profile ID to use its reference image.
           schema:
             type: string
         - name: x
@@ -182,6 +188,41 @@ paths:
                 format: binary
         '404':
           description: Job not found
+
+  /vision/prepare:
+    post:
+      tags: [vision]
+      summary: Upload video/image to prepare for ROI calibration
+      description: Returns a temporary reference image URL extracted from the uploaded file.
+      operationId: prepare_calibration
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required: [file]
+      responses:
+        '201':
+          description: Prepared
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, default: success }
+                  data:
+                    type: object
+                    properties:
+                      reference_image_url: { type: string }
+                      resolution:
+                        type: object
+                        properties:
+                          width: { type: integer }
+                          height: { type: integer }
 
   /config/roi/profiles:
     get:
@@ -222,6 +263,53 @@ paths:
                   status: { type: string, default: success }
                   data:
                     $ref: '#/components/schemas/ROIProfile'
+
+  /config/roi/profiles/{profile_id}:
+    put:
+      tags: [config]
+      summary: Update an existing ROI calibration profile
+      operationId: update_roi_profile
+      parameters:
+        - name: profile_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ROIProfile'
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, default: success }
+                  data:
+                    $ref: '#/components/schemas/ROIProfile'
+        '404':
+          description: Profile not found
+
+    delete:
+      tags: [config]
+      summary: Delete an ROI calibration profile
+      operationId: delete_roi_profile
+      parameters:
+        - name: profile_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Profile deleted
+        '404':
+          description: Profile not found
 
   /config/roi/profiles/default:
     get:
@@ -518,6 +606,18 @@ components:
           type: string
         name:
           type: string
+        description:
+          type: string
+          nullable: true
+        reference_image_url:
+          type: string
+          nullable: true
+        job_id:
+          type: string
+          description: Optional. Used during save to capture a new reference image.
+        timestamp_ms:
+          type: integer
+          description: Optional. Used during save to capture a new reference image.
         resolution:
           type: object
           properties:

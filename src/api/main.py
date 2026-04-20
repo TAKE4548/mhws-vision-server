@@ -58,9 +58,19 @@ async def health_check():
 # Include API routes
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
-# Mount static assets for talisman crops
-# Frontend expects: /assets/crops/{capture_id}.webp
-crops_dir = Path("src/assets/crops")
+# Mount static assets
+# 1. Talisman crops: /assets/crops/
+crops_dir = Path("assets/crops")
 crops_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/assets/crops", StaticFiles(directory=str(crops_dir)), name="crops")
+
+# 2. Reference images: /assets/reference/
+ref_dir = Path("assets/reference")
+ref_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/assets/reference", StaticFiles(directory=str(ref_dir)), name="reference")
+
+# 3. Temporary preparation images: /assets/temp/
+temp_dir = Path("assets/temp")
+temp_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/assets/temp", StaticFiles(directory=str(temp_dir)), name="temp")
 

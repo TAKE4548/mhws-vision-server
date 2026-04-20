@@ -99,6 +99,10 @@ class NormalizationPoints(BaseModel):
 class ROIProfile(BaseModel):
     profile_id: Optional[str] = None
     name: str
+    description: Optional[str] = None
+    reference_image_url: Optional[str] = None
+    job_id: Optional[str] = None
+    timestamp_ms: Optional[int] = None
     resolution: dict # {"width": int, "height": int}
     parent_window: Rect
     rarity: RelativeRect

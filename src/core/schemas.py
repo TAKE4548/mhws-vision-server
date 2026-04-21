@@ -5,6 +5,7 @@ from enum import Enum
 T = TypeVar("T")
 
 class ValidationStatus(str, Enum):
+    PROCESSING = "processing"
     VALID = "valid"
     NEEDS_SELECTION = "needs_selection"
     ERROR = "error"
@@ -96,6 +97,10 @@ class NormalizationPoints(BaseModel):
     bg_point: Point
     frame_point: Point
 
+class Resolution(BaseModel):
+    width: int
+    height: int
+
 class ROIProfile(BaseModel):
     profile_id: Optional[str] = None
     name: str
@@ -103,9 +108,9 @@ class ROIProfile(BaseModel):
     reference_image_url: Optional[str] = None
     job_id: Optional[str] = None
     timestamp_ms: Optional[int] = None
-    resolution: dict # {"width": int, "height": int}
+    resolution: Resolution
     parent_window: Rect
     rarity: RelativeRect
-    slots: List[SlotROI]
-    skills: List[SkillROI]
+    slots: List[SlotROI] = Field(..., min_length=3, max_length=3)
+    skills: List[SkillROI] = Field(..., min_length=3, max_length=3)
     normalization: Optional[NormalizationPoints] = None

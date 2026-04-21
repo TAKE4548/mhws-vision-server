@@ -47,8 +47,9 @@
 - **Gates**:
     - [x] **Backend**: プロファイルの上書き保存(PUT)、削除(DELETE) APIの実装
     - [x] **Backend**: プロファイルへのメタデータ（説明、参照画像URL等）付与
+    - [x] **Backend**: OpenAPI 3.1.0 準拠の厳密なバリデーション（スロット数等）の検証
     - [ ] **Frontend**: プロファイル管理UI（名前変更・整理）の実装
-- **Related REQs**: REQ-013, Roadmap-Backend-1
+- **Related REQs**: REQ-013, REQ-017, Roadmap-Backend-1
 
 ### [E2E-005] ROIキャリブレーションの精度自動検証と補助 [Priority: LOW]
 - **Status**: `[DRAFT]`

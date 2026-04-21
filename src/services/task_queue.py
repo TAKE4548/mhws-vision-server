@@ -73,8 +73,8 @@ class TaskManager:
         model = ROIProfileModel(
             name=profile.name,
             description=profile.description,
-            resolution_w=profile.resolution["width"],
-            resolution_h=profile.resolution["height"],
+            resolution_w=profile.resolution.width,
+            resolution_h=profile.resolution.height,
             parent_window=profile.parent_window.model_dump(),
             rarity=profile.rarity.model_dump(),
             slots=[s.model_dump() for s in profile.slots],
@@ -102,8 +102,8 @@ class TaskManager:
         
         model.name = profile.name
         model.description = profile.description
-        model.resolution_w = profile.resolution["width"]
-        model.resolution_h = profile.resolution["height"]
+        model.resolution_w = profile.resolution.width
+        model.resolution_h = profile.resolution.height
         model.parent_window = profile.parent_window.model_dump()
         model.rarity = profile.rarity.model_dump()
         model.slots = [s.model_dump() for s in profile.slots]

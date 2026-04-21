@@ -1,6 +1,9 @@
-# Project Backlog: MHWs-Vision-Server
-
-This document tracks all requirements, enhancements, and defects for the MHWs-Vision-Server project.
+## Status Definitions
+- **`new`**: Newly registered requirement. Pending BA analysis. Transition to `ready` via `/wish`.
+- **`ready`**: Requirements/AC confirmed by BA. Ready for architectural design. Transition to `in-progress` via `/dev-design`.
+- **`in-progress`**: Under active development/implementation. Requires tasks in `.ai-backlog.md`. Transition to `done` via `/dev-verify`.
+- **`escalated`**: Blocked or needs re-evaluation (Human/BA intervention required). Re-analyze via `/wish`.
+- **`done`**: Fully implementation and verified by integration tests.
 
 ---
 
@@ -54,6 +57,21 @@ This document tracks all requirements, enhancements, and defects for the MHWs-Vi
 - **Surface**: `src/vision/ocr_provider.py`, `src/api/main.py`, `requirements.txt`
 - **Root Cause**: Environment/Library Compatibility - PaddleOCR 3.x (PaddleX) が Windows 環境で oneDNN 使用時に内部エラーを吐く問題があり、実動画での解析が不安定。2.x系へのダウングレード、あるいは Linux (Docker) 環境への完全移行を検討・実施する。
 - **Completed At**: 2026-04-19
+
+### REQ-017: OpenAPI 3.1.0 スキーマ整合性の向上
+- **Type**: enhancement
+- **Status**: done (2026-04-20)
+- **Priority**: P1 / High
+- **Surface**: `src/core/schemas.py`, `src/api/v1/endpoints/config.py`
+- **Root Cause**: Interaction Design - Orval 等のツールによるフロントエンドクライアント生成において、現在の Pydantic モデルの定義（任意長リスト、Union 等）が OpenAPI 3.1.0 の期待する型定義と一部乖離しており、型安全性の低下やランタイムエラーの原因となっている。
+- **Requirement**: OpenAPI 3.1.0 の仕様およびフロントエンドの要求に合わせ、Pydantic モデルを厳密化する（特にスロット/スキル数の固定化、Resolutionモデルの独立など）。
+- **Acceptance criteria**:
+    - `ROIProfile` の `slots` および `skills` が常に3要素であることを `Field` 制約で保証すること。
+    - 解像度定義を `Resolution` モデルに独立させ、再利用可能にすること。
+    - `ValidationStatus` に `processing` 状態を追加し、非同期処理中の整合性を保つこと。
+    - `tests/test_schema_alignment.py` により、上記制約が正しく機能することを検証すること。
+- **Completed At**: 2026-04-20
+- **Design doc**: none
 
 ### REQ-007: ROIプレビューAPIの実装
 - **Type**: enhancement

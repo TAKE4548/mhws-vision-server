@@ -195,6 +195,13 @@ paths:
       summary: Upload video/image to prepare for ROI calibration
       description: Returns a temporary reference image URL extracted from the uploaded file.
       operationId: prepare_calibration
+      parameters:
+        - name: timestamp_ms
+          in: query
+          description: Specific timestamp in milliseconds to capture from the video.
+          schema:
+            type: integer
+            default: 0
       requestBody:
         content:
           multipart/form-data:
@@ -400,7 +407,6 @@ paths:
         '404':
           description: Talisman not found
 
-  /talismans/{capture_id}:
     patch:
       tags: [talismans]
       summary: Update talisman manually

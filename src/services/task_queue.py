@@ -320,7 +320,7 @@ async def run_analysis_task(job_id: str, video_path: str, profile_id: Optional[s
                         await event_manager.publish(job_id, "talisman_analyzed", talisman.model_dump())
                         
                         # 5. UPDATE PROGRESS & EMIT EVENT
-                        progress = min((frames_processed / total_frames) * 100.0, 99.0)
+                        progress = min(frames_processed / total_frames, 0.99)
                         await db.execute(
                             update(JobModel)
                             .where(JobModel.job_id == job_id)
@@ -344,7 +344,7 @@ async def run_analysis_task(job_id: str, video_path: str, profile_id: Optional[s
                     .where(JobModel.job_id == job_id)
                     .values(
                         status=AnalysisJobStatus.COMPLETED.value, 
-                        progress=100.0,
+                        progress=1.0,
                         message=f"Completed. Found {found_talismans} talismans."
                     )
                 )

@@ -57,7 +57,7 @@ class AnalysisStartRequest(BaseModel):
 class AnalysisJobResponse(BaseModel):
     job_id: str
     status: AnalysisJobStatus
-    progress: float = 0.0
+    progress: float = Field(default=0.0, ge=0.0, le=1.0)
     message: Optional[str] = None
 
 class CommonResponse(BaseModel, Generic[T]):

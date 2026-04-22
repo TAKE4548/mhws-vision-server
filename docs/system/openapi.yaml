@@ -128,8 +128,8 @@ paths:
               schema:
                 type: object
                 properties:
-                  status: { type: string, default: success }
-                  message: { type: string, default: Job cancellation requested }
+                  status: { type: string, enum: [success, error], default: success }
+                  message: { type: string, default: Job created }
         '404':
           description: Job not found
         '409':
@@ -296,7 +296,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  status: { type: string, default: success }
+                  status: { type: string, enum: [success, error], default: success }
                   data:
                     $ref: '#/components/schemas/ROIProfile'
         '404':
@@ -569,6 +569,7 @@ components:
       properties:
         status:
           type: string
+          enum: [success, error]
           default: success
         data:
           $ref: '#/components/schemas/AnalysisJobResponse'
@@ -623,12 +624,15 @@ components:
           description: Optional. Used during save to capture a new reference image.
         timestamp_ms:
           type: integer
+          minimum: 0
+          maximum: 8640000000000000
           description: Optional. Used during save to capture a new reference image.
         resolution:
           type: object
           properties:
-            width: { type: integer }
-            height: { type: integer }
+            width: { type: integer, minimum: 0, maximum: 3840, example: 1920 }
+            height: { type: integer, minimum: 0, maximum: 2160, example: 1080 }
+          required: [width, height]
         parent_window:
           $ref: '#/components/schemas/Rect'
         rarity:
@@ -652,26 +656,26 @@ components:
     Rect:
       type: object
       properties:
-        x: { type: integer }
-        y: { type: integer }
-        w: { type: integer }
-        h: { type: integer }
+        x: { type: integer, minimum: 0, maximum: 3840, example: 100 }
+        y: { type: integer, minimum: 0, maximum: 2160, example: 100 }
+        w: { type: integer, minimum: 0, maximum: 3840, example: 500 }
+        h: { type: integer, minimum: 0, maximum: 2160, example: 500 }
       required: [x, y, w, h]
 
     RelativeRect:
       type: object
       properties:
-        x_rel: { type: integer }
-        y_rel: { type: integer }
-        w: { type: integer }
-        h: { type: integer }
+        x_rel: { type: integer, minimum: -100, maximum: 3840, example: 10 }
+        y_rel: { type: integer, minimum: -100, maximum: 2160, example: 10 }
+        w: { type: integer, minimum: 0, maximum: 3840, example: 50 }
+        h: { type: integer, minimum: 0, maximum: 2160, example: 50 }
       required: [x_rel, y_rel, w, h]
 
     Point:
       type: object
       properties:
-        x_rel: { type: integer }
-        y_rel: { type: integer }
+        x_rel: { type: integer, minimum: -100, maximum: 3840, example: 50 }
+        y_rel: { type: integer, minimum: -100, maximum: 2160, example: 50 }
       required: [x_rel, y_rel]
 
     SlotROI:

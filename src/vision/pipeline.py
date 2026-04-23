@@ -48,7 +48,7 @@ class TalismanPipeline:
         results["extracted"]["skills"] = self.skill_extractor.extract(frame, config)
 
         # 2. Overall Confidence Calculation (Weighted Average)
-        eco = config.engine
+        eco = self.config
         weighted_sum = 0.0
         total_weight = 0.0
         

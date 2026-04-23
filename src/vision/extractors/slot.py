@@ -16,25 +16,48 @@ class SlotExtractor(BaseExtractor):
 
     def extract(self, frame, config, **kwargs):
         h, w = frame.shape[:2]
-        sg = config.slot_grid
-        cg = config.slot_category_grid
+        # Support both Pydantic model and SQLAlchemy model (dict-like)
+        def _get(obj, key, default=None):
+            if hasattr(obj, key): return getattr(obj, key)
+            if isinstance(obj, dict): return obj.get(key, default)
+            return getattr(obj, key, default)
+
+        pw = config.parent_window
+        px, py = _get(pw, "x"), _get(pw, "y")
         
+        # 1. Normalization (BG references)
+        bg1, bg2 = [100, 100, 100], [50, 50, 50] # Fallbacks
+        norm = _get(config, "normalization")
+        if norm:
+            bg_pt = _get(norm, "bg_point")
+            fr_pt = _get(norm, "frame_point")
+            if bg_pt:
+                bx, by = px + _get(bg_pt, "x_rel"), py + _get(bg_pt, "y_rel")
+                if 0 <= bx < w and 0 <= by < h: bg1 = frame[by, bx].tolist()
+            if fr_pt:
+                fx, fy = px + _get(fr_pt, "x_rel"), py + _get(fr_pt, "y_rel")
+                if 0 <= fx < w and 0 <= fy < h: bg2 = frame[fy, fx].tolist()
+
         slot_data = []
         combined_slots_img = []
         
-        bg1 = config.bg_ref_1_rgb
-        bg2 = config.bg_ref_2_rgb
-        
-        for i in range(3):
-            # 1. Capture Level Image
-            lx = sg.x_start + i * (sg.slot_w + sg.gap)
-            l_img = frame[max(0, sg.y_start):min(h, sg.y_start + sg.slot_h), 
-                          max(0, lx):min(w, lx + sg.slot_w)]
+        slots_rois = _get(config, "slots", [])
+        for i, slot_roi in enumerate(slots_rois):
+            if i >= 3: break
             
-            # 2. Capture Category Image
-            cx = cg.x_start + i * (cg.slot_w + cg.gap)
-            c_img = frame[max(0, cg.y_start):min(h, cg.y_start + cg.slot_h), 
-                          max(0, cx):min(w, cx + cg.slot_w)]
+            # Level ROI (Used for level detection)
+            l_roi = _get(slot_roi, "level")
+            lx_s, ly_s = px + _get(l_roi, "x_rel"), py + _get(l_roi, "y_rel")
+            lw, lh = _get(l_roi, "w"), _get(l_roi, "h")
+            
+            # Category ROI (Used for weapon/armor detection)
+            c_roi = _get(slot_roi, "icon")
+            cx_s, cy_s = px + _get(c_roi, "x_rel"), py + _get(c_roi, "y_rel")
+            cw, ch = _get(c_roi, "w"), _get(c_roi, "h")
+            
+            # Crops with boundary checks
+            l_img = frame[max(0, ly_s):min(h, ly_s + lh), max(0, lx_s):min(w, lx_s + lw)]
+            c_img = frame[max(0, cy_s):min(h, cy_s + ch), max(0, cx_s):min(w, cx_s + cw)]
             
             if l_img.size > 0:
                 res = self.slot_detector.detect_slots(l_img, c_img, bg_refs=[bg1, bg2])

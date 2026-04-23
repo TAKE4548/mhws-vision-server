@@ -30,14 +30,17 @@ class VisionService:
             VisionService._semaphore = asyncio.Semaphore(settings.MAX_PARALLEL_JOBS)
             logger.info("VisionService initialized.")
 
-    async def analyze_frame(self, frame: np.ndarray, capture_id: Optional[str] = None) -> TalismanOut:
+    async def analyze_frame(self, frame: np.ndarray, capture_id: Optional[str] = None, config: Optional[Any] = None) -> TalismanOut:
         """
         Analyzes a single frame using the InferenceEngine.
         Uses a semaphore to prevent resource exhaustion.
         """
         async with self._semaphore:
-            # 1. Inference Engine Processing
-            config = settings.load_vision_config()
+            # If no config is provided (e.g. debug), load default config from settings
+            # Otherwise, use the provided ROIProfile
+            if config is None:
+                config = settings.load_vision_config()
+            
             loop = asyncio.get_event_loop()
             result_dict = await loop.run_in_executor(
                 None, 

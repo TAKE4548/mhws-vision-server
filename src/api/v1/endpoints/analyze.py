@@ -70,7 +70,13 @@ async def start_analysis(
         raise HTTPException(status_code=400, detail=f"Job is already in {job.status} status")
 
     # Start background task
-    background_tasks.add_task(run_analysis_task, job_id, job.video_path, request.profile_id)
+    background_tasks.add_task(
+        run_analysis_task, 
+        job_id, 
+        job.video_path, 
+        request.profile_id,
+        request.custom_roi
+    )
     
     return CommonResponse(
         data=AnalysisJobResponse(job_id=job_id, status=AnalysisJobStatus.PROCESSING),

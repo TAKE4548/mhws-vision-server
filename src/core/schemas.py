@@ -1,3 +1,4 @@
+from __future__ import annotations
 from pydantic import BaseModel, UUID4, Field
 from typing import List, Optional, Any, Generic, TypeVar
 from enum import Enum
@@ -52,7 +53,8 @@ class AnalysisJobStatus(str, Enum):
     CANCELLED = "cancelled"
 
 class AnalysisStartRequest(BaseModel):
-    profile_id: str
+    profile_id: Optional[str] = None
+    custom_roi: Optional[ROIProfile] = None
 
 class AnalysisJobResponse(BaseModel):
     job_id: str

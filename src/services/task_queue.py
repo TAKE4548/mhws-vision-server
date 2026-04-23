@@ -234,7 +234,12 @@ class TaskManager:
                 logger.warning(f"Failed to load default profile {p_file}: {e}")
         return profiles
 
-async def run_analysis_task(job_id: str, video_path: str, profile_id: Optional[str] = None):
+async def run_analysis_task(
+    job_id: str, 
+    video_path: str, 
+    profile_id: Optional[str] = None, 
+    custom_roi: Optional[ROIProfile] = None
+):
     """
     Background task to process video and save results to DB.
     Enhanced with cancellation check and SSE event emission.
@@ -258,14 +263,15 @@ async def run_analysis_task(job_id: str, video_path: str, profile_id: Optional[s
             )
             await db.commit()
             
-            # Fetch profile if provided
-            roi_profile = None
-            if profile_id:
+            # Fetch profile if provided or use custom_roi
+            roi_profile = custom_roi
+            if not roi_profile and profile_id:
                 res = await db.execute(select(ROIProfileModel).where(ROIProfileModel.profile_id == profile_id))
                 roi_profile = res.scalar_one_or_none()
                 if roi_profile:
                     logger.info(f"Loaded ROI profile: {roi_profile.name}")
-                    # TODO: Pass this profile to vision.analyze_frame if the engine supports it
+            elif roi_profile:
+                logger.info(f"Using custom ROI profile for job {job_id}")
             
             cap = cv2.VideoCapture(video_path)
             try:
@@ -300,7 +306,7 @@ async def run_analysis_task(job_id: str, video_path: str, profile_id: Optional[s
                         await event_manager.publish(job_id, "capture_extracted", {"capture_id": temp_capture_id})
 
                         # Run vision analysis on the frame
-                        talisman = await vision.analyze_frame(frame, capture_id=temp_capture_id)
+                        talisman = await vision.analyze_frame(frame, capture_id=temp_capture_id, config=roi_profile)
                         
                         # 3. SAVE TO DB
                         new_talisman = TalismanModel(

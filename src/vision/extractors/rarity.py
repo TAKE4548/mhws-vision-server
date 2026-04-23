@@ -16,11 +16,24 @@ class RarityExtractor(BaseExtractor):
 
     def extract(self, frame, config, **kwargs):
         h, w = frame.shape[:2]
-        cfg_r = config.rarity
-        r_y_s, r_y_e = cfg_r.y_start, cfg_r.y_end
-        r_x_s, r_x_e = cfg_r.x_start, cfg_r.x_end
-        if r_x_e == -1: 
-            r_x_e = w
+        # Support both Pydantic model and SQLAlchemy model (dict-like)
+        def _get(obj, key, default=0):
+            if hasattr(obj, key): return getattr(obj, key)
+            if isinstance(obj, dict): return obj.get(key, default)
+            return getattr(obj, key, default)
+
+        pw = config.parent_window
+        rar = config.rarity
+        
+        px = _get(pw, "x")
+        py = _get(pw, "y")
+        rx = _get(rar, "x_rel")
+        ry = _get(rar, "y_rel")
+        rw = _get(rar, "w")
+        rh = _get(rar, "h")
+
+        r_x_s, r_y_s = px + rx, py + ry
+        r_x_e, r_y_e = r_x_s + rw, r_y_s + rh
         
         rarity_crop = frame[min(r_y_s, h-1):min(r_y_e, h), min(r_x_s, w-1):min(r_x_e, w)]
         

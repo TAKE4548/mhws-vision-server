@@ -45,10 +45,10 @@ def test_map_to_talisman_out():
     talisman = service._map_to_talisman_out(mock_pipeline_output)
 
     # Verify Rarity
-    assert talisman.rarity == 8
+    assert talisman.rarity.value == 8
 
     # Verify Slots
-    assert talisman.slots == [3, 2, 1]
+    assert talisman.slots.value == [3, 2, 1]
 
     # Verify Skills
     assert len(talisman.skills) == 2

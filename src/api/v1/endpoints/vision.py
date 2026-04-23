@@ -115,9 +115,12 @@ async def get_roi_preview(
             import numpy as np
             frame = np.zeros((1080, 1920, 3), dtype=np.uint8)
     
+    logger.info(f"[Vision] Preview Request - Params: x={x}, y={y}, w={w}, h={h}, job_id={job_id}, profile_id={profile_id}")
+    
     # 3. Crop and encode to WebP
     webp_bytes = ImageProcessor.crop_and_encode_webp(frame, x, y, w, h)
     if not webp_bytes:
+        logger.error(f"[Vision] Failed to crop or encode image: frame_shape={frame.shape if frame is not None else 'None'}")
         raise HTTPException(status_code=500, detail="Failed to crop or encode image")
     
     return Response(content=webp_bytes, media_type="image/webp")

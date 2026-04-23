@@ -44,12 +44,13 @@ logs/
 data/
 outputs/
 temp/
+tmp/
 scratch/
 
 # OS specific
 .DS_Store
 Thumbs.db
-  
+
 # Test assets
 tools/*.mp4
 

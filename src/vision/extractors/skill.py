@@ -18,29 +18,45 @@ class SkillExtractor(BaseExtractor):
 
     def extract(self, frame, config, **kwargs):
         h, w = frame.shape[:2]
-        grid = config.grid_config
-        base_y = grid.base_y
-        row_h = grid.row_h
-        margin = grid.margin
-        n_x, n_w = grid.name_x, grid.name_w
-        l_x, l_w = grid.lv_x, grid.lv_w
+        # Support both Pydantic model and SQLAlchemy model (dict-like)
+        def _get(obj, key, default=0):
+            if hasattr(obj, key): return getattr(obj, key)
+            if isinstance(obj, dict): return obj.get(key, default)
+            return getattr(obj, key, default)
 
+        pw = config.parent_window
+        px = _get(pw, "x")
+        py = _get(pw, "y")
+        
+        skills_data = _get(config, "skills", [])
         skills = []
-        for i in range(3): # Support up to 3 skills
-            y_start = base_y + i * (row_h + margin)
-            y_end = y_start + row_h
-            if y_start >= h: 
-                continue
-            y_end = min(y_end, h)
+        
+        for i, skill_roi in enumerate(skills_data):
+            if i >= 3: break # Safety
             
-            # Crops
-            name_x_s = min(max(0, n_x), w - 1)
-            name_x_e = min(max(name_x_s + 1, n_x + n_w), w)
-            name_crop = frame[y_start:y_end, name_x_s:name_x_e]
+            n_roi = _get(skill_roi, "name")
+            l_roi = _get(skill_roi, "level")
             
-            lv_x_s = min(max(0, l_x), w - 1)
-            lv_x_e = min(max(lv_x_s + 1, l_x + l_w), w)
-            lv_crop = frame[y_start:y_end, lv_x_s:lv_x_e]
+            # Name crop coordinates
+            n_x_s = px + _get(n_roi, "x_rel")
+            n_y_s = py + _get(n_roi, "y_rel")
+            n_x_e = n_x_s + _get(n_roi, "w")
+            n_y_e = n_y_s + _get(n_roi, "h")
+            
+            # Level crop coordinates
+            l_x_s = px + _get(l_roi, "x_rel")
+            l_y_s = py + _get(l_roi, "y_rel")
+            l_x_e = l_x_s + _get(l_roi, "w")
+            l_y_e = l_y_s + _get(l_roi, "h")
+
+            # Boundary checks
+            n_x_s, n_y_s = max(0, n_x_s), max(0, n_y_s)
+            n_x_e, n_y_e = min(w, n_x_e), min(h, n_y_e)
+            l_x_s, l_y_s = max(0, l_x_s), max(0, l_y_s)
+            l_x_e, l_y_e = min(w, l_x_e), min(h, l_y_e)
+
+            name_crop = frame[n_y_s:n_y_e, n_x_s:n_x_e]
+            lv_crop = frame[l_y_s:l_y_e, l_x_s:l_x_e]
             
             skill_info = {
                 "name": "Unknown", "level": 0, "confidence": 0.0, 
@@ -57,10 +73,15 @@ class SkillExtractor(BaseExtractor):
             # Check if slot is empty (indicator detection)
             # Indicators (yellow squares) might be outside the narrow OCR crops
             # We check a wider region to be safe
-            row_crop = frame[y_start:y_end, name_x_s:lv_x_e]
+            # Indicators detection
+            # We use a combined region of name and level for indicator check
+            row_y_s = min(n_y_s, l_y_s)
+            row_y_e = max(n_y_e, l_y_e)
+            row_x_s = min(n_x_s, l_x_s)
+            row_x_e = max(n_x_e, l_x_e)
+            row_crop = frame[row_y_s:row_y_e, row_x_s:row_x_e]
+            
             if self._is_slot_empty(row_crop):
-                # Simply skip this slot if it's likely empty, but DON'T break
-                # This ensures a single false positive doesn't kill the whole extraction
                 continue
 
             # Initial OCR

@@ -48,14 +48,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                profile_id:
-                  type: string
-                  description: ID of a saved ROI profile to use
-                custom_roi:
-                  $ref: '#/components/schemas/ROIProfile'
-              description: Specify either profile_id or a full custom_roi object.
+              $ref: '#/components/schemas/AnalysisStartRequest'
       responses:
         '200':
           description: Analysis started
@@ -700,3 +693,32 @@ components:
         bg_point: { $ref: '#/components/schemas/Point' }
         frame_point: { $ref: '#/components/schemas/Point' }
       required: [bg_point, frame_point]
+
+    AnalysisConfig:
+      type: object
+      properties:
+        scroll_pace_seconds:
+          type: number
+          format: float
+          default: 0.3
+          description: Minimum consecutive frame count duration for analysis (seconds).
+        stillness_threshold:
+          type: number
+          format: float
+          default: 0.01
+          description: Threshold for frame difference to detect stillness.
+
+    AnalysisStartRequest:
+      type: object
+      properties:
+        profile_id:
+          type: string
+          nullable: true
+          description: ID of a saved ROI profile to use
+        custom_roi:
+          $ref: '#/components/schemas/ROIProfile'
+          nullable: true
+        analysis_config:
+          $ref: '#/components/schemas/AnalysisConfig'
+          nullable: true
+      description: Specify either profile_id or a full custom_roi object, and optionally analysis configuration.

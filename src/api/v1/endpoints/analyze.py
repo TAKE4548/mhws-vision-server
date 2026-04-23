@@ -8,7 +8,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.config import settings
-from src.core.schemas import AnalysisJobResponse, CommonResponse, AnalysisJobStatus, AnalysisStartRequest
+from src.core.schemas import AnalysisJobResponse, CommonResponse, AnalysisJobStatus, AnalysisStartRequest, AnalysisConfig
 from src.db.database import get_db
 from src.services.task_queue import TaskManager, run_analysis_task
 from src.services.events import event_manager
@@ -75,7 +75,8 @@ async def start_analysis(
         job_id, 
         job.video_path, 
         request.profile_id,
-        request.custom_roi
+        request.custom_roi,
+        request.analysis_config
     )
     
     return CommonResponse(

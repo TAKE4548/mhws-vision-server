@@ -17,9 +17,11 @@ def test_update_talisman_success(client):
     mock_talisman.capture_id = "test-uuid"
     mock_talisman.rarity = 12
     mock_talisman.slots = [4, 4, 4]
-    mock_talisman.skills = [{"name": "Attack Boost", "level": 7}]
+    mock_talisman.skills = [{"name": "Attack Boost", "level": 7, "confidence": 1.0}]
     mock_talisman.confidence = 0.95
     mock_talisman.validation_status = "valid"
+    mock_talisman.slots_crop_b64 = None
+    mock_talisman.image_url = None
 
     with patch("src.api.v1.endpoints.talismans.get_db", return_value=MagicMock()):
         with patch("src.api.v1.endpoints.talismans.TaskManager.update_talisman") as mock_update:
@@ -36,8 +38,8 @@ def test_update_talisman_success(client):
             assert response.status_code == 200
             data = response.json()
             assert data["status"] == "success"
-            assert data["data"]["rarity"] == 12
-            assert data["data"]["slots"] == [4, 4, 4]
+            assert data["data"]["rarity"]["value"] == 12
+            assert data["data"]["slots"]["value"] == [4, 4, 4]
             assert data["data"]["skills"][0]["name"] == "Attack Boost"
             assert data["data"]["validation_status"] == "valid"
 

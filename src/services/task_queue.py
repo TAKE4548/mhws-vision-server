@@ -10,7 +10,7 @@ import cv2
 import json
 from pathlib import Path
 from src.db.database import JobModel, TalismanModel, ROIProfileModel, AsyncSessionLocal
-from src.core.schemas import AnalysisJobStatus, TalismanOut, ROIProfile
+from src.core.schemas import AnalysisJobStatus, TalismanOut, ROIProfile, AnalysisConfig
 from src.services.vision_adapter import get_vision_service
 
 logger = logging.getLogger(__name__)
@@ -238,14 +238,15 @@ async def run_analysis_task(
     job_id: str, 
     video_path: str, 
     profile_id: Optional[str] = None, 
-    custom_roi: Optional[ROIProfile] = None
+    custom_roi: Optional[ROIProfile] = None,
+    analysis_config: Optional[AnalysisConfig] = None
 ):
     """
     Background task to process video and save results to DB.
     Enhanced with cancellation check and SSE event emission.
     """
     from src.services.events import event_manager
-    logger.info(f"Starting background task for job {job_id} with profile {profile_id}")
+    logger.info(f"Starting background task for job {job_id} with profile {profile_id}, config: {analysis_config}")
     vision = get_vision_service()
     
     async with AsyncSessionLocal() as db:
@@ -282,25 +283,89 @@ async def run_analysis_task(
                 frames_processed = 0
                 found_talismans = 0
                 
-                # Extract every N frames to simulate finding items
-                skip_n = 300 
+                # Stillness detection parameters
+                fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+                scroll_pace = analysis_config.scroll_pace_seconds if analysis_config else 0.3
+                stillness_threshold = analysis_config.stillness_threshold if analysis_config else 0.01
+                min_still_frames = max(1, int(fps * scroll_pace))
                 
+                logger.info(f"Analysis parameters: FPS={fps}, ScrollPace={scroll_pace}s, MinStillFrames={min_still_frames}, Threshold={stillness_threshold}")
+                
+                prev_roi_frame = None
+                still_frame_count = 0
+                extracted_in_this_stop = False
+                
+                # Determine ROI rectangle for difference calculation (using rarity region)
+                roi_rect = None
+                if roi_profile:
+                    r = roi_profile.rarity
+                    # Handle both Pydantic model and SQLAlchemy model (dict)
+                    if hasattr(r, "x_rel"):
+                        roi_rect = (r.x_rel, r.y_rel, r.w, r.h)
+                    elif isinstance(r, dict):
+                        roi_rect = (r.get("x_rel"), r.get("y_rel"), r.get("w"), r.get("h"))
+                    
+                    if roi_rect and any(v is None for v in roi_rect):
+                        roi_rect = None
+                
+                if roi_rect:
+                    logger.info(f"Using ROI for stillness detection: {roi_rect}")
+                else:
+                    logger.warning("No valid ROI found for stillness detection. Falling back to fixed skip.")
+
                 while True:
                     # 1. CHECK FOR CANCELLATION
-                    # We need to refresh the job from DB to check status
-                    refresh_res = await db.execute(select(JobModel).where(JobModel.job_id == job_id))
-                    current_job = refresh_res.scalar_one_or_none()
-                    if current_job and current_job.status == AnalysisJobStatus.CANCELLED.value:
-                        logger.info(f"Job {job_id} was cancelled. Stopping task.")
-                        await event_manager.publish(job_id, "job_cancelled", {"job_id": job_id, "message": "Analysis cancelled by user"})
-                        break
+                    if frames_processed % 30 == 0: # Check every 30 frames
+                        refresh_res = await db.execute(select(JobModel).where(JobModel.job_id == job_id))
+                        current_job = refresh_res.scalar_one_or_none()
+                        if current_job and current_job.status == AnalysisJobStatus.CANCELLED.value:
+                            logger.info(f"Job {job_id} was cancelled. Stopping task.")
+                            await event_manager.publish(job_id, "job_cancelled", {"job_id": job_id, "message": "Analysis cancelled by user"})
+                            break
 
                     ret, frame = cap.read()
                     if not ret:
                         break
                     
                     frames_processed += 1
-                    if frames_processed % skip_n == 0:
+                    
+                    # 2. STILLNESS DETECTION
+                    is_still = False
+                    if roi_rect:
+                        x, y, w, h = roi_rect
+                        fh, fw = frame.shape[:2]
+                        # Ensure ROI is within frame bounds
+                        if x >= 0 and y >= 0 and x + w <= fw and y + h <= fh:
+                            curr_roi = frame[y:y+h, x:x+w]
+                            # Convert to grayscale for faster comparison
+                            curr_roi_gray = cv2.cvtColor(curr_roi, cv2.COLOR_BGR2GRAY)
+                            
+                            if prev_roi_frame is not None:
+                                diff = cv2.absdiff(curr_roi_gray, prev_roi_frame)
+                                mean_diff = diff.mean() / 255.0
+                                if mean_diff < stillness_threshold:
+                                    is_still = True
+                            
+                            prev_roi_frame = curr_roi_gray
+                        else:
+                            # ROI out of bounds, fallback to fixed skip
+                            if frames_processed % 300 == 0: is_still = True
+                    else:
+                        # No ROI, fallback to fixed skip
+                        if frames_processed % 300 == 0: is_still = True
+
+                    # 3. EXTRACTION CONTROL
+                    should_analyze = False
+                    if is_still:
+                        still_frame_count += 1
+                        if still_frame_count >= min_still_frames and not extracted_in_this_stop:
+                            should_analyze = True
+                            extracted_in_this_stop = True
+                    else:
+                        still_frame_count = 0
+                        extracted_in_this_stop = False
+
+                    if should_analyze:
                         # 2. EMIT EVENT: capture_extracted
                         temp_capture_id = f"{job_id}_{found_talismans}"
                         await event_manager.publish(job_id, "capture_extracted", {"capture_id": temp_capture_id})
@@ -326,7 +391,7 @@ async def run_analysis_task(
                         # 4. EMIT EVENT: talisman_analyzed
                         await event_manager.publish(job_id, "talisman_analyzed", talisman.model_dump())
                         
-                        # 5. UPDATE PROGRESS & EMIT EVENT
+                        # Update DB and notify progress
                         progress = min(frames_processed / total_frames, 0.99)
                         await db.execute(
                             update(JobModel)
@@ -335,6 +400,17 @@ async def run_analysis_task(
                                 progress=progress,
                                 result_json=talisman.model_dump_json() if found_talismans == 1 else JobModel.result_json
                             )
+                        )
+                        await db.commit()
+                        await event_manager.publish(job_id, "progress", {"progress": progress})
+                    
+                    # Periodic progress update even if not extracting
+                    elif frames_processed % 100 == 0:
+                        progress = min(frames_processed / total_frames, 0.99)
+                        await db.execute(
+                            update(JobModel)
+                            .where(JobModel.job_id == job_id)
+                            .values(progress=progress)
                         )
                         await db.commit()
                         await event_manager.publish(job_id, "progress", {"progress": progress})

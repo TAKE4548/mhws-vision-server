@@ -52,9 +52,14 @@ class AnalysisJobStatus(str, Enum):
     FAILED = "failed"
     CANCELLED = "cancelled"
 
+class AnalysisConfig(BaseModel):
+    scroll_pace_seconds: float = Field(default=0.3, description="Minimum consecutive frame count duration for analysis (seconds).")
+    stillness_threshold: float = Field(default=0.01, description="Threshold for frame difference to detect stillness.")
+
 class AnalysisStartRequest(BaseModel):
     profile_id: Optional[str] = None
     custom_roi: Optional[ROIProfile] = None
+    analysis_config: Optional[AnalysisConfig] = None
 
 class AnalysisJobResponse(BaseModel):
     job_id: str

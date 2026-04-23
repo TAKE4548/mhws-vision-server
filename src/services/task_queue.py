@@ -317,7 +317,8 @@ async def run_analysis_task(
                             skills=[s.model_dump() for s in talisman.skills],
                             slots_crop_b64=talisman.slots_crop_b64,
                             confidence=talisman.confidence,
-                            validation_status=talisman.validation_status.value
+                            validation_status=talisman.validation_status.value,
+                            image_url=talisman.image_url
                         )
                         db.add(new_talisman)
                         found_talismans += 1

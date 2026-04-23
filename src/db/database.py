@@ -38,6 +38,7 @@ class TalismanModel(Base):
     slots_crop_b64: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     confidence: Mapped[float] = mapped_column(Float)
     validation_status: Mapped[str] = mapped_column(String)
+    image_url: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 class ROIProfileModel(Base):

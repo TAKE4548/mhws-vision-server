@@ -28,7 +28,7 @@ async def list_talismans(
                 slots=ConfidenceValueListInt(value=t.slots, confidence=1.0),
                 skills=t.skills,
                 slots_crop_b64=t.slots_crop_b64,
-                image_url=f"{settings.API_BASE_URL}/assets/crops/{t.capture_id}.webp",
+                image_url=t.image_url or f"{settings.API_BASE_URL}/assets/crops/{t.capture_id}.webp",
 
                 confidence=t.confidence,
                 validation_status=t.validation_status
@@ -61,7 +61,7 @@ async def update_talisman(
             slots=ConfidenceValueListInt(value=updated_talisman.slots, confidence=1.0),
             skills=updated_talisman.skills,
             slots_crop_b64=updated_talisman.slots_crop_b64,
-            image_url=f"{settings.API_BASE_URL}/assets/crops/{updated_talisman.capture_id}.webp",
+            image_url=updated_talisman.image_url or f"{settings.API_BASE_URL}/assets/crops/{updated_talisman.capture_id}.webp",
             confidence=updated_talisman.confidence,
 
             validation_status=updated_talisman.validation_status

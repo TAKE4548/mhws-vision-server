@@ -55,7 +55,7 @@ class VisionService:
             # 3. Save frame as static asset for frontend
             # The directory should be ensured by main.py, but we check here too for safety
             from pathlib import Path
-            save_path = Path("src/assets/crops") / f"{final_capture_id}.webp"
+            save_path = Path("assets/crops") / f"{final_capture_id}.webp"
             save_path.parent.mkdir(parents=True, exist_ok=True)
             
             try:

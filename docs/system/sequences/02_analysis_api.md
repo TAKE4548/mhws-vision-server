@@ -41,11 +41,12 @@ sequenceDiagram
         end
 
         TQ->>TQ: Vision Engine: フレーム抽出
+        TQ->>TQ: Static Assets: キャプチャ画像をWebPとして保存
         TQ->>DB: capture_id をステータス processing で保存
         BE-->>FE: [Event: capture_extracted] (capture_id: 123)
 
         TQ->>TQ: Vision Engine: OCR & 解析
-        TQ->>DB: 解析結果を保存し、ステータスを valid/needs_selection 等に更新
+        TQ->>DB: 解析結果 (image_urlを含む) を保存し、ステータスを更新
         TQ->>DB: progress をインクリメント
         
         alt 解析成功

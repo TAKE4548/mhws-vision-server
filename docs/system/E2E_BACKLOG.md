@@ -38,8 +38,8 @@
     - [ ] **Frontend (Stub)**: Stubモードでの動画アップロード〜進捗表示〜結果取得のフロー検証
     - [ ] **Backend (Driver)**: `e2e_driver.py` によるアップロード〜SSE完了までの自動検証
 - **Integration**:
-    - [ ] **Full-E2E**: 動画アップロード、進捗リアルタイム反映、結果一覧レンダリング、手動修正の同期、ROIプレビュー表示の完遂
-- **Related REQs**: REQ-005, REQ-006, REQ-011 (Migrated), REQ-015
+    - [x] **Full-E2E**: 動画アップロード、進捗リアルタイム反映、結果一覧レンダリング、手動修正の同期、ROIプレビュー表示の完遂
+- **Related REQs**: REQ-005, REQ-006, REQ-011 (Migrated), REQ-015, REQ-029
 
 ### [E2E-004] ROIプロファイルの高度な管理と維持 [Priority: HIGH]
 - **Status**: `[DRAFT]`

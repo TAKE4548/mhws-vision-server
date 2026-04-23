@@ -21,6 +21,7 @@ graph LR
     subgraph "Backend Internals"
         API <--> DB[(SQLite)]
         API <--> Vision[Vision Pipeline]
+        API <--> Assets[Static Assets / WebP]
     end
 ```
 

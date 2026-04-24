@@ -24,3 +24,12 @@ This document defines specialized technical standards for the backend repository
 ## 4. Error Handling
 - Use FastAPI standard `HTTPException` for all client-facing errors.
 - Ensure 100% logging coverage for failed recognition attempts.
+
+## 5. Token Hygiene & Context Management (Anti-Dilution)
+
+- **[MUST] Surgical API Extraction**: Prohibit calling `read_text_file` or `view_file` directly on `docs/system/openapi.yaml`. You MUST use `openapi_parser.py` to extract specific endpoints or schemas.
+- **[MUST] Local-First Pre-Processing**: Any raw data (logs, tool outputs, grep results) exceeding 50 lines MUST be summarized by `ollama_adapter.py` before being presented in the main chat.
+- **[MUST] Task Card Synchronization**: In `dev-task` phase, you MUST read/update the sharded task file (`docs/backlog/task/active/REQ-xxx.md`) at the beginning and end of every turn to ensure hermetic execution.
+- **[必須 [R-EN-1]] 探索の厳禁**: 欠落している型定義を探すためにリポジトリを `grep` することを厳禁とする。
+- **[必須 [R-EN-4]] 即時差し戻し**: タスクカードの情報が不十分な場合、自力で解決しようとせず、即座に作業を停止して `/dev-design` へ差し戻すこと。
+- **[密封ルール] コンテキスト分離**: タスク開始時に、以前のチャット履歴を意識から排除し、タスクカードに記載された情報のみを前提として作業を開始すること。

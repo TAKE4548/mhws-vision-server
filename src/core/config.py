@@ -1,6 +1,7 @@
 import os
 import yaml
 from pathlib import Path
+from pydantic import Field
 from pydantic_settings import BaseSettings
 from typing import Optional
 from src.data.config_schema import TalismanConfig
@@ -10,6 +11,11 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "MHWs-Vision-Server"
     API_V1_STR: str = "/api/v1"
     API_BASE_URL: str = "http://127.0.0.1:8000"
+    DEBUG: bool = Field(default=False, env="DEBUG")
+    CORS_ALLOWED_ORIGINS: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000"],
+        env="CORS_ALLOWED_ORIGINS"
+    )
 
     
     # Paths

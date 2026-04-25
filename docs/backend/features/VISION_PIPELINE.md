@@ -35,7 +35,7 @@ graph TD
 
 ### OCR エンジン (PaddleOCR)
 - スキル名およびスキルのレベルを認識するために使用します。
-- **バージョン**: [安定版 2.7.3](file:///c:/Users/audih/ws/hogehoge/mhws-vision-server/requirements.txt) を使用。
+- **バージョン**: [安定版 2.7.3](../../../requirements.txt) を使用。
 - **最適化**: 日本語フォントに最適化されたモデルを使用し、信頼度スコア（Confidence）を出力します。
 
 ### 3. [Important] 実行環境の安定性 (Windows/CPU)

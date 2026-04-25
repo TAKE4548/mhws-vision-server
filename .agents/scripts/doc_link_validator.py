@@ -1,9 +1,15 @@
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-# Absolute path to the global linter
-GLOBAL_LINTER = r"<USER_HOME>\.gemini\antigravity\scripts\doc_link_validator.py"
+# Path resolved via environment variable set by the agent
+GLOBAL_SCRIPTS = os.getenv("GLOBAL_SCRIPTS")
+if not GLOBAL_SCRIPTS:
+    print("Error: GLOBAL_SCRIPTS environment variable not set.")
+    sys.exit(1)
+
+GLOBAL_LINTER = os.path.join(GLOBAL_SCRIPTS, "doc_link_validator.py")
 
 def run_linter():
     if not Path(GLOBAL_LINTER).exists():

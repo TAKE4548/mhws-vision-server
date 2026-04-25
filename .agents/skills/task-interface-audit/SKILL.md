@@ -7,7 +7,7 @@ description: "Architectural audit for BE/FE boundary consistency."
 This task ensures the boundary between decoupled repositories remains consistent.
 
 ## 1. Audit Requirements
-- **Contract Drift**: Compare `openapi.yaml` definitions. Use `python <USER_HOME>\.gemini\antigravity\scripts\openapi_parser.py <path> list-endpoints` for high-level sync.
+- **Contract Drift**: Compare `openapi.yaml` definitions. Use `python ${GLOBAL_SCRIPTS}\openapi_parser.py <path> list-endpoints` for high-level sync.
 - **Model Validation**: Verify that Backend's Pydantic schemas exactly match the specifications extracted via `openapi_parser.py get-schema`.
 - **Endpoint Reachability**: Ensure URLs and HTTP methods in the implementation match the contract definitions.
 

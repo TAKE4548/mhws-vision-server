@@ -15,7 +15,7 @@
 - **実行コマンド**: `pytest tests/test_stillness_detection.py`
 
 ## 2. ツール主導監査 (Tool-Driven Audit)
-- **コード監査**: `python <PROJECT_ROOT>\mhws-vision-server\scratch\stillness_audit.py` (新規作成) を実行し、`src/services/task_queue.py` のロジックが AC を満たしているか検証する。
+- **コード監査**: `python scratch/stillness_audit.py` (新規作成) を実行し、`src/services/task_queue.py` のロジックが AC を満たしているか検証する。
 
 ## 3. 手動検証 (Manual Evidence)
 - **エビデンス確認**: 

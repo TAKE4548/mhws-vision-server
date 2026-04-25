@@ -8,7 +8,7 @@
 ## Project Metadata
 - **Purpose**: Backend API and Vision inference engine for MHW Talisman Vision.
 - **Technology Stack**: Python (3.12+), FastAPI, Pydantic, PaddleOCR.
-- **Operational Rule**: When using global scripts, use `<USER_HOME>\.gemini\antigravity\scripts\`.
+- **Operational Rule**: When using global scripts, use `${GLOBAL_SCRIPTS}\`.
 - **Constraint**: Do NOT modify original `src/vision/` files. Use adapters.
 
 ## Special Skills

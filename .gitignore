@@ -56,4 +56,8 @@ tools/*.mp4
 
 # Generated assets
 src/assets/
+assets/debug/
+assets/crops/
+assets/temp/
+uploads
 

@@ -55,6 +55,7 @@ class AnalysisJobStatus(str, Enum):
 class AnalysisConfig(BaseModel):
     scroll_pace_seconds: float = Field(default=0.3, description="Minimum consecutive frame count duration for analysis (seconds).")
     stillness_threshold: float = Field(default=0.01, description="Threshold for frame difference to detect stillness.")
+    skip_frames: int = Field(default=0, description="Number of frames to skip between analysis checks.")
 
 class AnalysisStartRequest(BaseModel):
     profile_id: Optional[str] = None

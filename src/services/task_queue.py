@@ -233,6 +233,16 @@ class TaskManager:
             except Exception as e:
                 logger.warning(f"Failed to load default profile {p_file}: {e}")
         return profiles
+    
+def clip_rect(x, y, w, h, frame_w, frame_h):
+    """
+    Clip ROI to frame boundaries.
+    """
+    nx = max(0, min(x, frame_w - 1))
+    ny = max(0, min(y, frame_h - 1))
+    nw = max(1, min(w, frame_w - nx))
+    nh = max(1, min(h, frame_h - ny))
+    return nx, ny, nw, nh
 
 async def run_analysis_task(
     job_id: str, 
@@ -283,33 +293,46 @@ async def run_analysis_task(
                 frames_processed = 0
                 found_talismans = 0
                 
-                # Stillness detection parameters
                 fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
                 scroll_pace = analysis_config.scroll_pace_seconds if analysis_config else 0.3
                 stillness_threshold = analysis_config.stillness_threshold if analysis_config else 0.01
-                min_still_frames = max(1, int(fps * scroll_pace))
+                skip_frames = analysis_config.skip_frames if analysis_config else 0
+                min_still_frames = max(1, int((fps * scroll_pace) / (skip_frames + 1)))
+                
+                v_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+                v_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+                print(f"\n[DIAGNOSIS] === Analysis Started ===")
+                print(f"[DIAGNOSIS] Job ID: {job_id}")
+                print(f"[DIAGNOSIS] Parameters: FPS={fps}, ScrollPace={scroll_pace}s, MinStillFrames={min_still_frames}, Threshold={stillness_threshold}")
+                print(f"[DIAGNOSIS] Video Size: {v_w}x{v_h}")
                 
                 logger.info(f"Analysis parameters: FPS={fps}, ScrollPace={scroll_pace}s, MinStillFrames={min_still_frames}, Threshold={stillness_threshold}")
                 
                 prev_roi_frame = None
                 still_frame_count = 0
                 extracted_in_this_stop = False
-                
-                # Determine ROI rectangle for difference calculation (using rarity region)
+                # Determine ROI rectangle for difference calculation (using the whole parent window)
                 roi_rect = None
                 if roi_profile:
-                    r = roi_profile.rarity
-                    # Handle both Pydantic model and SQLAlchemy model (dict)
-                    if hasattr(r, "x_rel"):
-                        roi_rect = (r.x_rel, r.y_rel, r.w, r.h)
-                    elif isinstance(r, dict):
-                        roi_rect = (r.get("x_rel"), r.get("y_rel"), r.get("w"), r.get("h"))
+                    pw = roi_profile.parent_window
+                    
+                    # Extract parent window coordinates
+                    if hasattr(pw, "x"):
+                        roi_rect = (pw.x, pw.y, pw.w, pw.h)
+                    elif isinstance(pw, dict):
+                        roi_rect = (pw.get("x", 0), pw.get("y", 0), pw.get("w"), pw.get("h"))
                     
                     if roi_rect and any(v is None for v in roi_rect):
                         roi_rect = None
-                
-                if roi_rect:
-                    logger.info(f"Using ROI for stillness detection: {roi_rect}")
+                    
+                    if roi_rect:
+                        rx, ry, rw, rh = roi_rect
+                        clipped = clip_rect(rx, ry, rw, rh, v_w, v_h)
+                        if clipped != (rx, ry, rw, rh):
+                            logger.info(f"[DIAGNOSIS] ROI Clipped: {(rx, ry, rw, rh)} -> {clipped}")
+                            roi_rect = clipped
+                        
+                        logger.info(f"Using ROI for stillness detection: {roi_rect}")
                 else:
                     logger.warning("No valid ROI found for stillness detection. Falling back to fixed skip.")
 
@@ -343,32 +366,56 @@ async def run_analysis_task(
                             if prev_roi_frame is not None:
                                 diff = cv2.absdiff(curr_roi_gray, prev_roi_frame)
                                 mean_diff = diff.mean() / 255.0
-                                if mean_diff < stillness_threshold:
-                                    is_still = True
+
+                                is_still_now = mean_diff < stillness_threshold
+
+                                if frames_processed % 10 == 0:
+                                    print(f"[DIAGNOSIS] Frame {frames_processed}: MeanDiff={mean_diff:.6f}, Threshold={stillness_threshold}, StillNow={is_still_now}")
+
+                                if is_still_now:
+                                    still_frame_count += 1
+                                else:
+                                    still_frame_count = 0
+                                    extracted_in_this_stop = False
+                                
+                                # Debug log for stillness detection (sampled)
+                                if frames_processed % 10 == 0:
+                                    logger.debug(f"Stillness check: mean_diff={mean_diff:.6f}, threshold={stillness_threshold}, count={still_frame_count}")
                             
                             prev_roi_frame = curr_roi_gray
                         else:
                             # ROI out of bounds, fallback to fixed skip
-                            if frames_processed % 300 == 0: is_still = True
+                            if frames_processed % 300 == 0: 
+                                still_frame_count = min_still_frames # Force trigger
+                            else:
+                                still_frame_count = 0
                     else:
                         # No ROI, fallback to fixed skip
-                        if frames_processed % 300 == 0: is_still = True
+                        if frames_processed % 300 == 0:
+                            still_frame_count = min_still_frames # Force trigger
+                        else:
+                            still_frame_count = 0
 
                     # 3. EXTRACTION CONTROL
                     should_analyze = False
-                    if is_still:
-                        still_frame_count += 1
-                        if still_frame_count >= min_still_frames and not extracted_in_this_stop:
-                            should_analyze = True
-                            extracted_in_this_stop = True
-                    else:
-                        still_frame_count = 0
-                        extracted_in_this_stop = False
+                    if still_frame_count >= min_still_frames and not extracted_in_this_stop:
+                        should_analyze = True
+                        extracted_in_this_stop = True
 
                     if should_analyze:
                         # 2. EMIT EVENT: capture_extracted
                         temp_capture_id = f"{job_id}_{found_talismans}"
                         await event_manager.publish(job_id, "capture_extracted", {"capture_id": temp_capture_id})
+
+                        # Save ROI image for debugging
+                        if roi_rect:
+                            debug_dir = Path("assets/debug/stillness")
+                            debug_dir.mkdir(parents=True, exist_ok=True)
+                            rx, ry, rw, rh = roi_rect
+                            curr_roi = frame[ry:ry+rh, rx:rx+rw]
+                            debug_path = debug_dir / f"{job_id}_{frames_processed}.webp"
+                            cv2.imwrite(str(debug_path), curr_roi, [cv2.IMWRITE_WEBP_QUALITY, 90])
+                            logger.debug(f"Saved debug ROI: {debug_path}")
 
                         # Run vision analysis on the frame
                         talisman = await vision.analyze_frame(frame, capture_id=temp_capture_id, config=roi_profile)
@@ -446,7 +493,6 @@ async def run_analysis_task(
             await event_manager.publish(job_id, "job_failed", {"job_id": job_id, "error": str(e)})
         finally:
             # CLEANUP: Delete the temporary video file
-            from pathlib import Path
             p = Path(video_path)
             if p.exists() and "uploads" in video_path:
                 try:

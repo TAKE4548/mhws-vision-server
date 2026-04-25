@@ -707,6 +707,10 @@ components:
           format: float
           default: 0.01
           description: Threshold for frame difference to detect stillness.
+        skip_frames:
+          type: integer
+          default: 0
+          description: Number of frames to skip between analysis checks.
 
     AnalysisStartRequest:
       type: object

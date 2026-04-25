@@ -56,6 +56,7 @@ sequenceDiagram
 
 ### アルゴリズム
 1. 前後のフレームから ROI 領域（通常は Rarity 等の動きの少ない領域）を抽出。
+    - **Note**: ROIの座標計算には `ROI Profile` の `parent_window` オフセットが正しく加算されます（REQ-031で修正済み）。
 2. `cv2.absdiff` を用いて差分を計算し、平均輝度変化が `stillness_threshold` 以下なら「静止」とみなす。
 3. 静止状態が `min_still_frames` 以上継続し、かつその「停止」イベント内で未抽出の場合に OCR 解析を実行する。
 4. 一度動き（差分 > しきい値）を検知するとカウンタをリセットする。
